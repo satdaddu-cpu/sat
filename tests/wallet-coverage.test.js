@@ -33,7 +33,8 @@ describe('QuantumWallet and QuantumTransaction additional coverage', () => {
   });
 
   test('wallet balance and history methods should proxy to blockchain', () => {
-    const wallet = new QuantumWallet('a'.repeat(64));
+    const mockPrivateKey = 'a'.repeat(64);
+    const wallet = new QuantumWallet(mockPrivateKey);
     const blockchain = {
       getBalance: jest.fn(() => 123),
       getTransactionHistory: jest.fn(() => [{ amount: 10 }])

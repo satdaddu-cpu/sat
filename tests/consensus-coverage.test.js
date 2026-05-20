@@ -92,7 +92,12 @@ describe('QuantumConsensus additional coverage', () => {
     consensus.checkEpochTransition();
     expect(transitionSpy).toHaveBeenCalled();
 
-    const proposal = consensus.createConsensusProposal('p1', 'title', 'desc', { rewardRate: 0.1 });
+    const proposal = consensus.createConsensusProposal(
+      'proposerAddress',
+      'Increase reward rate',
+      'Raise staking rewards for active validators',
+      { rewardRate: 0.1 }
+    );
     expect(proposal.status).toBe('active');
     expect(proposal.id).toBeDefined();
 
