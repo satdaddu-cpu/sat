@@ -14,7 +14,7 @@ describe('QuantumDeFi additional coverage', () => {
         return this.getState('value');
       }
     };
-    const contract = new QuantumSmartContract('qb1contract', '0xabc', abi);
+    const contract = new QuantumSmartContract('qb1contract', 'quantum_bytecode_abc', abi);
 
     expect(contract.execute('setValue', { value: 42 }, 'sender')).toBe(42);
     expect(contract.getState('value')).toBe(42);

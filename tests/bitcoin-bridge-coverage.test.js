@@ -32,10 +32,14 @@ describe('BitcoinQuantumBridge additional coverage', () => {
     jest.spyOn(bridge, 'createBitcoinTransaction').mockResolvedValue('f'.repeat(64));
     blockchain.addTransaction.mockImplementation(() => {});
 
-    const result = await bridge.burnQuantumAndUnlock('qb1sender', 10, 'bc1qrecipientxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
+    const result = await bridge.burnQuantumAndUnlock(
+      'qb1sender',
+      10,
+      'bc1qkm8plv5449r3t53dge6x6rmutk3wtkjlwczx8h'
+    );
 
     expect(result.transferId).toBeDefined();
-    expect(result.unlockAmount).toBeCloseTo(9.99, 8);
+    expect(result.unlockAmount).toBeCloseTo(10 * (1 - bridge.bridgeFee), 8);
     expect(result.bitcoinTxHash).toBe('f'.repeat(64));
     expect(blockchain.addTransaction).toHaveBeenCalled();
     expect(bridge.pendingTransfers.size).toBe(1);
