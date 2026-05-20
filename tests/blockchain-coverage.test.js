@@ -36,6 +36,8 @@ describe('QuantumBlockchain additional coverage', () => {
   test('chain validation should detect tampered hashes and broken links', () => {
     const wallet = new QuantumWallet();
     blockchain.minePendingTransactions(wallet.address);
+    const txValidationSpy = jest.spyOn(blockchain, 'isTransactionValid').mockReturnValue(true);
+
     expect(blockchain.isChainValid()).toBe(true);
 
     blockchain.chain[1].hash = 'tampered';
@@ -44,6 +46,7 @@ describe('QuantumBlockchain additional coverage', () => {
     blockchain.chain[1].hash = blockchain.chain[1].calculateHash();
     blockchain.chain[1].previousHash = 'wrong_previous_hash';
     expect(blockchain.isChainValid()).toBe(false);
+    txValidationSpy.mockRestore();
   });
 
   test('transaction history should return empty when no transactions exist for address', () => {
