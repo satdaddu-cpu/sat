@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { getGenesisBitcoinAddress } = require('../config/genesis');
 
 /**
  * Quantum-resistant DeFi smart contracts for the Genesis blockchain
@@ -51,7 +52,7 @@ class QuantumDeFiProtocol {
         this.lendingPools = new Map();
         this.yieldFarms = new Map();
         this.protocolFee = 0.003; // 0.3%
-        this.genesisAddress = 'bc1qkm8plv5449r3t53dge6x6rmutk3wtkjlwczx8h';
+        this.genesisAddress = blockchain?.genesisAddress || getGenesisBitcoinAddress();
     }
 
     // Automated Market Maker (AMM) Functions

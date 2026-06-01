@@ -1,0 +1,263 @@
+{
+  "name": "Quantum Genesis Token List",
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "timestamp": "2026-05-31T00:00:00Z",
+  "logoURI": "https://quantum-blockchain-genesis.railway.app/logo.png",
+  "keywords": [
+    "quantum",
+    "blockchain",
+    "genesis",
+    "defi",
+    "tokens",
+    "cryptocurrency"
+  ],
+  "tokens": [
+    {
+      "chainId": 1337,
+      "name": "Quantum Token",
+      "symbol": "QTC",
+      "decimals": 18,
+      "address": "0x1000000000000000000000000000000000000000",
+      "logoURI": "🌐",
+      "tags": [
+        "native",
+        "quantum"
+      ],
+      "description": "Native token of Quantum Blockchain Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Tether USD",
+      "symbol": "USDT",
+      "decimals": 6,
+      "address": "0x1111111111111111111111111111111111111111",
+      "logoURI": "💵",
+      "tags": [
+        "stablecoin",
+        "usd-pegged"
+      ],
+      "description": "USD stablecoin on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "USD Coin",
+      "symbol": "USDC",
+      "decimals": 6,
+      "address": "0x1112111211121112111211121112111211121112",
+      "logoURI": "💎",
+      "tags": [
+        "stablecoin",
+        "usd-pegged"
+      ],
+      "description": "Centre USD stablecoin on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Dai Stablecoin",
+      "symbol": "DAI",
+      "decimals": 18,
+      "address": "0x1113111311131113111311131113111311131113",
+      "logoURI": "🟡",
+      "tags": [
+        "stablecoin",
+        "collateralized"
+      ],
+      "description": "Collateralized stablecoin on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Ethereum",
+      "symbol": "ETH",
+      "decimals": 18,
+      "address": "0x1114111411141114111411141114111411141114",
+      "logoURI": "⟠",
+      "tags": [
+        "layer-1",
+        "ethereum"
+      ],
+      "description": "Ethereum token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Bitcoin",
+      "symbol": "BTC",
+      "decimals": 8,
+      "address": "0x1115111511151115111511151115111511151115",
+      "logoURI": "₿",
+      "tags": [
+        "layer-1",
+        "bitcoin"
+      ],
+      "description": "Bitcoin token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Wrapped Ethereum",
+      "symbol": "WETH",
+      "decimals": 18,
+      "address": "0x1116111611161116111611161116111611161116",
+      "logoURI": "🟦",
+      "tags": [
+        "wrapped",
+        "ethereum"
+      ],
+      "description": "Wrapped ETH on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Wrapped Bitcoin",
+      "symbol": "WBTC",
+      "decimals": 8,
+      "address": "0x1117111711171117111711171117111711171117",
+      "logoURI": "🟫",
+      "tags": [
+        "wrapped",
+        "bitcoin"
+      ],
+      "description": "Wrapped BTC on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Chainlink Token",
+      "symbol": "LINK",
+      "decimals": 18,
+      "address": "0x1118111811181118111811181118111811181118",
+      "logoURI": "🔗",
+      "tags": [
+        "oracle",
+        "defi"
+      ],
+      "description": "Chainlink token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Uniswap",
+      "symbol": "UNI",
+      "decimals": 18,
+      "address": "0x1119111911191119111911191119111911191119",
+      "logoURI": "🦄",
+      "tags": [
+        "defi",
+        "dex"
+      ],
+      "description": "Uniswap governance token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Aave Token",
+      "symbol": "AAVE",
+      "decimals": 18,
+      "address": "0x111a111a111a111a111a111a111a111a111a111a",
+      "logoURI": "👻",
+      "tags": [
+        "defi",
+        "lending"
+      ],
+      "description": "Aave governance token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Curve DAO Token",
+      "symbol": "CRV",
+      "decimals": 18,
+      "address": "0x111b111b111b111b111b111b111b111b111b111b",
+      "logoURI": "📈",
+      "tags": [
+        "defi",
+        "amm"
+      ],
+      "description": "Curve governance token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Maker",
+      "symbol": "MKR",
+      "decimals": 18,
+      "address": "0x111c111c111c111c111c111c111c111c111c111c",
+      "logoURI": "♻️",
+      "tags": [
+        "defi",
+        "governance"
+      ],
+      "description": "Maker governance token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Polygon",
+      "symbol": "MATIC",
+      "decimals": 18,
+      "address": "0x111d111d111d111d111d111d111d111d111d111d",
+      "logoURI": "🟣",
+      "tags": [
+        "layer-2",
+        "scaling"
+      ],
+      "description": "Polygon token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Arbitrum",
+      "symbol": "ARB",
+      "decimals": 18,
+      "address": "0x111e111e111e111e111e111e111e111e111e111e",
+      "logoURI": "🔵",
+      "tags": [
+        "layer-2",
+        "arbitrum"
+      ],
+      "description": "Arbitrum token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Optimism",
+      "symbol": "OP",
+      "decimals": 18,
+      "address": "0x111f111f111f111f111f111f111f111f111f111f",
+      "logoURI": "🔴",
+      "tags": [
+        "layer-2",
+        "optimism"
+      ],
+      "description": "Optimism token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Lido DAO",
+      "symbol": "LDO",
+      "decimals": 18,
+      "address": "0x1120112011201120112011201120112011201120",
+      "logoURI": "⬜",
+      "tags": [
+        "defi",
+        "staking"
+      ],
+      "description": "Lido DAO token on Quantum Genesis"
+    },
+    {
+      "chainId": 1337,
+      "name": "Staked Ethereum",
+      "symbol": "stETH",
+      "decimals": 18,
+      "address": "0x1121112111211121112111211121112111211121",
+      "logoURI": "🟩",
+      "tags": [
+        "staking",
+        "ethereum"
+      ],
+      "description": "Staked ETH on Quantum Genesis"
+    }
+  ],
+  "networks": [
+    {
+      "chainId": 1337,
+      "name": "Quantum Genesis",
+      "rpcUrl": "http://localhost:3000",
+      "explorerUrl": "http://localhost:3000/api/blockchain",
+      "description": "Local Quantum Blockchain"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 const bitcoin = require('bitcoinjs-lib');
 const crypto = require('crypto');
 const axios = require('axios');
+const { getGenesisBitcoinAddress } = require('../config/genesis');
 
 /**
  * Bitcoin integration for Quantum Blockchain Genesis
@@ -10,8 +11,25 @@ const axios = require('axios');
 class BitcoinQuantumBridge {
     constructor(quantumBlockchain) {
         this.quantumBlockchain = quantumBlockchain;
-        this.genesisAddress = 'bc1qkm8plv5449r3t53dge6x6rmutk3wtkjlwczx8h';
-        this.network = bitcoin.networks.bitcoin; // mainnet
+        this.genesisAddress = getGenesisBitcoinAddress();
+        this.bitcoinNetwork = process.env.BITCOIN_NETWORK || 'mainnet';
+        // Set network for bitcoinjs-lib based on BITCOIN_NETWORK
+        if (this.bitcoinNetwork === 'regtest') {
+            this.network = bitcoin.networks.regtest;
+        } else if (this.bitcoinNetwork === 'testnet') {
+            this.network = bitcoin.networks.testnet;
+        } else {
+            this.network = bitcoin.networks.bitcoin;
+        }
+        this.bitcoinRpcUrl = process.env.BITCOIN_RPC_URL || 'http://127.0.0.1:8332';
+        this.bitcoinRpcUser = process.env.BITCOIN_RPC_USER || '';
+        this.bitcoinRpcPassword = process.env.BITCOIN_RPC_PASSWORD || '';
+        this.minimumConfirmations = parseInt(process.env.BITCOIN_MIN_CONFIRMATIONS || '3', 10);
+        this.allowSimulationFallback = process.env.BITCOIN_ALLOW_SIMULATION_FALLBACK === 'true';
+        this.useRealBitcoinNode =
+            process.env.BITCOIN_USE_REAL_NODE === 'true' &&
+            this.bitcoinRpcUser.length > 0 &&
+            this.bitcoinRpcPassword.length > 0;
         this.bridgeContract = null;
         this.lockedFunds = new Map();
         this.pendingTransfers = new Map();
@@ -19,15 +37,21 @@ class BitcoinQuantumBridge {
         
         // Performance optimization: index transfers by address
         this.transfersByAddress = new Map();
+        this.processedBitcoinDeposits = new Set();
     }
 
     // Initialize the bridge with the genesis Bitcoin address
     async initializeBridge() {
         console.log(`Initializing BitcoinQuantum bridge with Genesis address: ${this.genesisAddress} - BitcoinBridge.js:23`);
+        console.log(`Bitcoin mode: ${this.useRealBitcoinNode ? 'real-node-rpc' : 'simulation'} (${this.bitcoinNetwork}) - BitcoinBridge.js:24`);
         
-        // Verify the Bitcoin address format
-        if (!this.isValidBech32Address(this.genesisAddress)) {
-            throw new Error('Invalid Bitcoin address format');
+        // Verify the Bitcoin address format only in real node mode
+        if (this.useRealBitcoinNode) {
+            if (!this.isValidBech32Address(this.genesisAddress)) {
+                throw new Error('Invalid Bitcoin address format');
+            }
+        } else {
+            console.log('Skipping Bitcoin address format validation in simulation mode');
         }
 
         // Create bridge smart contract on quantum blockchain
@@ -47,10 +71,39 @@ class BitcoinQuantumBridge {
     isValidBech32Address(address) {
         try {
             bitcoin.address.fromBech32(address);
-            return address.startsWith('bc1') && address.length >= 42;
+            return (address.startsWith('bc1') || address.startsWith('tb1') || address.startsWith('bcrt1')) && address.length >= 42;
         } catch (error) {
             return false;
         }
+    }
+
+    async callBitcoinRpc(method, params = []) {
+        if (!this.useRealBitcoinNode) {
+            throw new Error('Bitcoin RPC mode is disabled. Set BITCOIN_USE_REAL_NODE=true and RPC credentials.');
+        }
+
+        const response = await axios.post(
+            this.bitcoinRpcUrl,
+            {
+                jsonrpc: '1.0',
+                id: 'quantum-bridge',
+                method,
+                params
+            },
+            {
+                auth: {
+                    username: this.bitcoinRpcUser,
+                    password: this.bitcoinRpcPassword
+                },
+                timeout: 15000
+            }
+        );
+
+        if (response.data.error) {
+            throw new Error(`Bitcoin RPC error (${method}): ${response.data.error.message}`);
+        }
+
+        return response.data.result;
     }
 
     generateQuantumAddress() {
@@ -71,11 +124,17 @@ class BitcoinQuantumBridge {
         try {
             console.log(`Processing Bitcoin lock transaction: ${bitcoinTxHash} - BitcoinBridge.js:69`);
             
-            // Verify Bitcoin transaction (in production, query Bitcoin network)
-            const isValid = await this.verifyBitcoinTransaction(bitcoinTxHash, amount);
-            if (!isValid) {
+            const verification = await this.verifyBitcoinDeposit(bitcoinTxHash, amount);
+            if (!verification.isValid) {
                 throw new Error('Invalid Bitcoin transaction');
             }
+
+            const outpointKeys = verification.matchedOutputs.map((output) => `${bitcoinTxHash}:${output.vout}`);
+            const alreadyProcessed = outpointKeys.some((key) => this.processedBitcoinDeposits.has(key));
+            if (alreadyProcessed) {
+                throw new Error('Bitcoin deposit already processed');
+            }
+            outpointKeys.forEach((key) => this.processedBitcoinDeposits.add(key));
 
             // Calculate mint amount (minus bridge fee)
             const mintAmount = amount * (1 - this.bridgeFee);
@@ -87,6 +146,9 @@ class BitcoinQuantumBridge {
                 amount,
                 mintAmount,
                 quantumRecipient,
+                confirmations: verification.confirmations,
+                matchedOutputs: verification.matchedOutputs,
+                verifiedLockAmount: verification.totalMatchedAmount,
                 timestamp: Date.now(),
                 status: 'locked'
             };
@@ -138,6 +200,87 @@ class BitcoinQuantumBridge {
         }
     }
 
+    // Auto-swap mining rewards to BTC
+    async swapMiningRewardToBTC(minerAddress, amount, bitcoinRecipient) {
+        try {
+            console.log(`🔄 Auto-swapping mining reward: ${amount} tokens → BTC for ${bitcoinRecipient}`);
+            
+            // Verify miner has sufficient balance
+            const balance = this.quantumBlockchain.getBalance(minerAddress);
+            if (balance < amount) {
+                throw new Error(`Insufficient balance. Expected: ${amount}, Got: ${balance}`);
+            }
+
+            // Calculate swap amount (minus bridge fee)
+            const swapAmount = amount * (1 - this.bridgeFee);
+            const transferId = crypto.randomUUID();
+
+            // Create burn transaction
+            const burnTransaction = {
+                fromAddress: minerAddress,
+                toAddress: null,
+                amount: amount,
+                type: 'mining_reward_swap',
+                bitcoinRecipient,
+                transferId,
+                timestamp: Date.now()
+            };
+
+            // Add to quantum blockchain
+            this.quantumBlockchain.addTransaction(burnTransaction);
+
+            // Create Bitcoin transfer
+            const transferData = {
+                quantumSender: minerAddress,
+                bitcoinRecipient,
+                amount,
+                swapAmount,
+                timestamp: Date.now(),
+                status: 'completed'
+            };
+            this.pendingTransfers.set(transferId, transferData);
+            
+            // Index by address
+            this.indexTransferByAddress(minerAddress, {
+                transferId,
+                type: 'mining_reward_swap',
+                amount,
+                swapAmount,
+                timestamp: transferData.timestamp,
+                status: 'completed'
+            });
+
+            // Create Bitcoin transaction
+            const bitcoinTxHash = await this.createBitcoinTransaction(bitcoinRecipient, swapAmount);
+
+            // Update bridge contract
+            this.bridgeContract.totalMinted -= amount;
+            this.bridgeContract.transactions.push({
+                type: 'mining_reward_swap',
+                minerAddress,
+                bitcoinRecipient,
+                quantumAmount: amount,
+                bitcoinAmount: swapAmount,
+                bitcoinTxHash,
+                transferId,
+                timestamp: Date.now()
+            });
+
+            console.log(`✅ Mining reward swapped: ${swapAmount} BTC sent to ${bitcoinRecipient}`);
+            return { 
+                transferId, 
+                quantumBurned: amount,
+                bitcoinSent: swapAmount, 
+                bitcoinTxHash, 
+                fee: amount * this.bridgeFee 
+            };
+
+        } catch (error) {
+            console.error('❌ Error in swapMiningRewardToBTC:', error.message);
+            throw error;
+        }
+    }
+
     // Burn quantum tokens and unlock Bitcoin (Quantum -> Bitcoin)
     async burnQuantumAndUnlock(quantumSender, amount, bitcoinRecipient) {
         try {
@@ -145,7 +288,7 @@ class BitcoinQuantumBridge {
 
             // Verify quantum wallet has sufficient balance
             const balance = this.quantumBlockchain.getBalance(quantumSender);
-            if (balance < amount) {addTransaction
+            if (balance < amount) {
                 throw new Error('Insufficient quantum token balance');
             }
 
@@ -214,16 +357,55 @@ class BitcoinQuantumBridge {
         }
     }
 
-    async verifyBitcoinTransaction(txHash, expectedAmount) {
-        // In production, this would query a Bitcoin node or API
-        // For demo purposes, we'll simulate verification
-        console.log(`Verifying Bitcoin transaction ${txHash} for amount ${expectedAmount} - BitcoinBridge.js:195`);
-        
-        // Removed artificial 1-second delay for performance
-        // In production, actual Bitcoin network queries would be performed here
-        
-        // Simulate verification logic
+    async verifyBitcoinDeposit(txHash, expectedAmount) {
+        if (this.useRealBitcoinNode) {
+            try {
+                const tx = await this.callBitcoinRpc('getrawtransaction', [txHash, true]);
+                const confirmations = tx.confirmations || 0;
+                const matchedOutputs = (tx.vout || [])
+                    .filter((output) => {
+                        const primaryAddress = output.scriptPubKey?.address;
+                        const addresses = output.scriptPubKey?.addresses || [];
+                        return primaryAddress === this.genesisAddress || addresses.includes(this.genesisAddress);
+                    })
+                    .map((output) => ({
+                        vout: output.n,
+                        value: output.value || 0
+                    }));
+                const totalMatchedAmount = matchedOutputs.reduce((sum, output) => sum + output.value, 0);
+                const isValid =
+                    confirmations >= this.minimumConfirmations &&
+                    matchedOutputs.length > 0 &&
+                    totalMatchedAmount >= expectedAmount;
+
+                return {
+                    isValid,
+                    confirmations,
+                    matchedOutputs,
+                    totalMatchedAmount
+                };
+            } catch (error) {
+                if (!this.allowSimulationFallback) {
+                    throw error;
+                }
+                console.error('RPC verification failed, reverting to local simulation check - BitcoinBridge.js:212', error.message);
+            }
+        }
+
         const isValid = txHash.length === 64 && expectedAmount > 0;
+        return {
+            isValid,
+            confirmations: 0,
+            matchedOutputs: isValid ? [{ vout: 0, value: expectedAmount }] : [],
+            totalMatchedAmount: isValid ? expectedAmount : 0
+        };
+    }
+
+    async verifyBitcoinTransaction(txHash, expectedAmount) {
+        console.log(`Verifying Bitcoin transaction ${txHash} for amount ${expectedAmount} - BitcoinBridge.js:195`);
+
+        const verification = await this.verifyBitcoinDeposit(txHash, expectedAmount);
+        const isValid = verification.isValid;
         
         if (isValid) {
             console.log('Bitcoin transaction verified successfully - BitcoinBridge.js:204');
@@ -235,9 +417,13 @@ class BitcoinQuantumBridge {
     }
 
     async createBitcoinTransaction(recipient, amount) {
-        // In production, this would create and broadcast a Bitcoin transaction
-        // For demo purposes, we'll simulate transaction creation
         console.log(`Creating Bitcoin transaction to ${recipient} for ${amount} BTC - BitcoinBridge.js:215`);
+
+        if (this.useRealBitcoinNode) {
+            const txId = await this.callBitcoinRpc('sendtoaddress', [recipient, amount]);
+            console.log(`Bitcoin transaction broadcast via RPC: ${txId} - BitcoinBridge.js:219`);
+            return txId;
+        }
         
         // Simulate transaction creation
         const simulatedTxHash = crypto.createHash('sha256')
@@ -251,8 +437,27 @@ class BitcoinQuantumBridge {
     // Query Bitcoin address balance and transactions
     async getBitcoinAddressInfo(address = this.genesisAddress) {
         try {
-            // In production, use a Bitcoin API like BlockCypher, Blockstream, etc.
             console.log(`Querying Bitcoin address: ${address} - BitcoinBridge.js:230`);
+
+            if (this.useRealBitcoinNode) {
+                const info = await this.callBitcoinRpc('getaddressinfo', [address]);
+                const received = await this.callBitcoinRpc('getreceivedbyaddress', [address, this.minimumConfirmations]);
+                const transactions = await this.callBitcoinRpc('listreceivedbyaddress', [this.minimumConfirmations, true, true]);
+
+                const match = (transactions || []).find((entry) => entry.address === address);
+
+                return {
+                    address,
+                    balance: received,
+                    totalReceived: received,
+                    totalSent: null,
+                    txCount: match ? (match.txids || []).length : 0,
+                    transactions: match ? (match.txids || []).map((txid) => ({ txid })) : [],
+                    network: this.bitcoinNetwork,
+                    isMine: info.ismine,
+                    solvable: info.solvable
+                };
+            }
             
             // Simulate API response
             const addressInfo = {
@@ -288,7 +493,11 @@ class BitcoinQuantumBridge {
             totalTransactions: this.bridgeContract?.transactions?.length || 0,
             bridgeFee: this.bridgeFee,
             activeLocks: this.lockedFunds.size,
-            pendingTransfers: this.pendingTransfers.size
+            pendingTransfers: this.pendingTransfers.size,
+            processedDeposits: this.processedBitcoinDeposits.size,
+            bitcoinNetwork: this.bitcoinNetwork,
+            realNodeMode: this.useRealBitcoinNode,
+            rpcUrl: this.bitcoinRpcUrl
         };
     }
 

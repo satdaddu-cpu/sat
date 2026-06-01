@@ -189,26 +189,35 @@
         .tabs {
             display: flex;
             margin-bottom: 20px;
-            background: white;
-            border-radius: 10px;
+            background: rgba(20, 25, 70, 0.85);
+            border-radius: 14px;
             overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.12);
         }
 
         .tab {
             flex: 1;
-            padding: 15px;
+            padding: 16px 18px;
             text-align: center;
-            background: #f8f9fa;
+            background: transparent;
+            color: #d8e0ff;
             cursor: pointer;
             transition: all 0.3s ease;
             border: none;
             font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .tab:hover {
+            background: rgba(255,255,255,0.08);
+            color: #ffffff;
         }
 
         .tab.active {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
+            background: linear-gradient(135deg, #76b5ff, #8c6bff);
+            color: #ffffff;
+            box-shadow: inset 0 -3px 0 rgba(255,255,255,0.25);
         }
 
         .tab-content {
@@ -334,9 +343,30 @@
             word-break: break-all;
             margin-top: 10px;
         }
+
+        .wallet-qr {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid rgba(102, 126, 234, 0.15);
+        }
+
+        .wallet-qr canvas,
+        .wallet-qr img {
+            width: 220px;
+            height: 220px;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
     </style>
 </head>
-<body>
+<body
     <div class="container">
         <div class="header">
             <h1>⚛️ Quantum Blockchain Genesis</h1>
@@ -373,11 +403,11 @@
         </div>
 
         <div class="tabs">
-            <button class="tab active" onclick="showTab('blockchain')">⛓️ Blockchain</button>
-            <button class="tab" onclick="showTab('wallet')">💼 Wallet</button>
-            <button class="tab" onclick="showTab('defi')">🏦 DeFi</button>
-            <button class="tab" onclick="showTab('bridge')">🌉 Bridge</button>
-            <button class="tab" onclick="showTab('consensus')">⚖️ Consensus</button>
+            <button class="tab active" onclick="showTab('blockchain', event)">⛓️ Blockchain</button>
+            <button class="tab" onclick="showTab('wallet', event)">💼 Wallet</button>
+            <button class="tab" onclick="showTab('defi', event)">🏦 DeFi</button>
+            <button class="tab" onclick="showTab('bridge', event)">🌉 Bridge</button>
+            <button class="tab" onclick="showTab('consensus', event)">⚖️ Consensus</button>
         </div>
 
         <!-- Blockchain Tab -->
@@ -416,6 +446,11 @@
                     <h3>💼 Create Quantum Wallet</h3>
                     <button class="btn" onclick="createWallet()">Generate New Wallet</button>
                     <div id="walletOutput" class="output hidden"></div>
+                    <div id="walletQr" class="wallet-qr hidden">
+                        <div><strong>Scan to connect your wallet</strong></div>
+                        <div id="walletQrCode"></div>
+                        <div id="walletQrHint">Use any wallet app or scanner to import this address.</div>
+                    </div>
                 </div>
 
                 <div class="card">
@@ -444,6 +479,29 @@
                     </div>
                     <button class="btn" onclick="sendTransaction()">Send Transaction</button>
                     <div id="transactionOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>🤖 AI Transaction Assistant</h3>
+                    <div class="form-group">
+                        <label>Source Address:</label>
+                        <input type="text" id="aiSourceAddress" placeholder="Enter wallet address for AI analysis">
+                    </div>
+                    <div class="form-group">
+                        <label>Destination Hint:</label>
+                        <input type="text" id="aiDestinationHint" placeholder="Optional recipient address or goal">
+                    </div>
+                    <div class="form-group">
+                        <label>Use Case:</label>
+                        <select id="aiUseCase">
+                            <option value="quick">Quick transfer</option>
+                            <option value="save">Save some balance</option>
+                            <option value="bridge">Bridge to BTC</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="aiSuggestTransaction()">Suggest Transaction</button>
+                    <button class="btn btn-secondary" onclick="aiApplySuggestion()">Apply Suggestion</button>
+                    <div id="aiOutput" class="output hidden"></div>
                 </div>
 
                 <div class="card">
@@ -488,6 +546,16 @@
                 </div>
 
                 <div class="card">
+                    <h3>⚡ Quick ORTH/USDC Pool</h3>
+                    <div class="form-group">
+                        <label>Creator Address:</label>
+                        <input type="text" id="quickPoolCreator" placeholder="Creator address" maxlength="64">
+                    </div>
+                    <button class="btn" onclick="createOrthUsdcPool()">Create ORTH/USDC Pool</button>
+                    <div id="quickPoolOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
                     <h3>🔄 Token Swap</h3>
                     <div class="form-group">
                         <label>Select Pool:</label>
@@ -512,6 +580,7 @@
                         <input type="text" id="swapperAddress" placeholder="Your wallet address">
                     </div>
                     <button class="btn" onclick="performSwap()">Execute Swap</button>
+                    <button class="btn btn-secondary" style="margin-top: 10px;" onclick="autoFillOrthUsdcSwap()">Auto-fill ORTH/USDC Swap</button>
                     <div id="swapOutput" class="output hidden"></div>
                 </div>
 
@@ -573,16 +642,130 @@
                         <label>Bitcoin Recipient:</label>
                         <input type="text" id="btcRecipient" placeholder="Bitcoin address to receive BTC">
                     </div>
-                    <button class="btn" onclick="burnQuantum()">Burn Quantum & Unlock BTC</button>
+                    <button class="btn" onclick="burnQuantum()">Convert QTC to BTC</button>
+                    <div class="form-group">
+                        <label>Note:</label>
+                        <small>Burn QTC and send BTC to the recipient address via the bridge.</small>
+                    </div>
                     <div id="burnOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>💼 BTC Wallet & Faucet</h3>
+                    <button class="btn" onclick="createBTCWallet()">Create BTC Wallet</button>
+                    <div id="btcWalletOutput" class="output hidden"></div>
+                    <div class="form-group">
+                        <label>Fund BTC Address:</label>
+                        <input type="text" id="btcFaucetAddress" placeholder="Enter BTC address">
+                    </div>
+                    <button class="btn btn-secondary" onclick="requestBTCFaucet()">Request BTC Faucet</button>
+                    <div id="btcFaucetOutput" class="output hidden"></div>
+                    <div class="form-group">
+                        <label>Send BTC To:</label>
+                        <input type="text" id="btcSendAddress" placeholder="Enter BTC recipient address">
+                    </div>
+                    <div class="form-group">
+                        <label>BTC Amount:</label>
+                        <input type="number" id="btcSendAmount" placeholder="BTC amount" step="0.0001" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>USD Amount:</label>
+                        <input type="number" id="btcUsdAmount" placeholder="USD amount" step="0.01" min="0">
+                    </div>
+                    <button class="btn btn-secondary" onclick="estimateBtcFromUsd()">Estimate BTC from USD</button>
+                    <button class="btn btn-secondary" onclick="sendRealBTC()">Send BTC</button>
+                    <div id="btcSendOutput" class="output hidden"></div>
+                    <div class="form-group">
+                        <label>BTC Address to Lock:</label>
+                        <input type="text" id="btcLockAddress" placeholder="Enter BTC address">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantum Recipient:</label>
+                        <input type="text" id="btcQuantumRecipient" placeholder="Quantum wallet address">
+                    </div>
+                    <div class="form-group">
+                        <label>BTC Amount to Lock:</label>
+                        <input type="number" id="btcQuantumAmount" placeholder="BTC amount" step="0.001" min="0">
+                    </div>
+                    <button class="btn btn-secondary" onclick="lockBTCToQuantum()">Lock BTC to Quantum</button>
+                    <button class="btn btn-secondary" style="margin-top: 8px;" onclick="fillLock300BTC()">Quick Lock 300 BTC</button>
+                    <div id="btcLockOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>� ORTH → BTC Swap</h3>
+                    <div class="form-group">
+                        <label>ORTH Sender Address:</label>
+                        <input type="text" id="orthSender" placeholder="Your ORTH wallet address">
+                    </div>
+                    <div class="form-group">
+                        <label>ORTH Amount:</label>
+                        <input type="number" id="orthAmount" placeholder="ORTH amount" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Bitcoin Recipient:</label>
+                        <input type="text" id="orthBitcoinRecipient" placeholder="Bitcoin address to receive BTC">
+                    </div>
+                    <button class="btn btn-secondary" onclick="swapOrthToBTC()">Swap ORTH to BTC</button>
+                    <div id="orthSwapOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>�💼 ETH Wallet & Faucet</h3>
+                    <button class="btn" onclick="createETHWallet()">Create ETH Wallet</button>
+                    <div id="ethWalletOutput" class="output hidden"></div>
+                    <div class="form-group">
+                        <label>Fund ETH Address:</label>
+                        <input type="text" id="ethFaucetAddress" placeholder="Enter ETH address">
+                    </div>
+                    <div class="form-group">
+                        <label>ETH Address to Lock:</label>
+                        <input type="text" id="ethLockAddress" placeholder="Enter ETH address">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantum Recipient:</label>
+                        <input type="text" id="ethQuantumRecipient" placeholder="Quantum wallet address">
+                    </div>
+                    <div class="form-group">
+                        <label>ETH Amount to Lock:</label>
+                        <input type="number" id="ethQuantumAmount" placeholder="ETH amount" step="0.001" min="0">
+                    </div>
+                    <button class="btn btn-secondary" onclick="lockETHToQuantum()">Lock ETH to Quantum</button>
+                    <div id="ethLockOutput" class="output hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>💼 XRP Wallet & Faucet</h3>
+                    <button class="btn" onclick="createXRPWallet()">Create XRP Wallet</button>
+                    <div id="xrpWalletOutput" class="output hidden"></div>
+                    <div class="form-group">
+                        <label>Fund XRP Address:</label>
+                        <input type="text" id="xrpFaucetAddress" placeholder="Enter XRP address">
+                    </div>
+                    <div class="form-group">
+                        <label>XRP Address to Lock:</label>
+                        <input type="text" id="xrpLockAddress" placeholder="Enter XRP address">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantum Recipient:</label>
+                        <input type="text" id="xrpQuantumRecipient" placeholder="Quantum wallet address">
+                    </div>
+                    <div class="form-group">
+                        <label>XRP Amount to Lock:</label>
+                        <input type="number" id="xrpQuantumAmount" placeholder="XRP amount" step="0.001" min="0">
+                    </div>
+                    <button class="btn btn-secondary" onclick="lockXRPToQuantum()">Lock XRP to Quantum</button>
+                    <div id="xrpLockOutput" class="output hidden"></div>
                 </div>
 
                 <div class="card">
                     <h3>📊 Bridge Statistics</h3>
                     <div id="bridgeStats">
+                        <p><strong>Genesis Address:</strong> <span id="genesisAddress">N/A</span></p>
+                        <p><strong>Bridge Contract:</strong> <span id="bridgeContract">N/A</span></p>
                         <p><strong>Total BTC Locked:</strong> <span id="totalLocked">0.000</span> BTC</p>
                         <p><strong>Total Quantum Minted:</strong> <span id="totalMinted">0.000</span> QTC</p>
-                        <p><strong>Bridge Fee:</strong> <span id="bridgeFee">0.1%</span></p>
+                        <p><strong>Bridge Fee:</strong> <span id="bridgeFee">0.0%</span></p>
                         <p><strong>Active Transfers:</strong> <span id="activeTransfers">0</span></p>
                     </div>
                     <button class="btn btn-secondary" onclick="refreshBridgeStats()">Refresh Stats</button>
@@ -660,6 +843,7 @@
     </div>
 
     <script src="quantum-core.js"></script>
+    <script src="qrcode.min.js"></script>
     <script src="quantum-ui.js"></script>
 </body>
 </html>

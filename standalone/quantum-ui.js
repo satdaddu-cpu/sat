@@ -3,8 +3,26 @@
  * Handles all user interface interactions and updates
  */
 
+const API_BASE = '/api';
+
+async function api(path, options = {}) {
+    try {
+        const response = await fetch(API_BASE + path, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options
+        });
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`${response.status} ${response.statusText}: ${errorText}`);
+        }
+        return await response.json();
+    } catch (error) {
+        throw new Error(error.message || 'Network error');
+    }
+}
+
 // Tab management
-function showTab(tabName) {
+function showTab(tabName, event) {
     // Hide all tab contents
     document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
@@ -16,10 +34,15 @@ function showTab(tabName) {
     });
     
     // Show selected tab content
-    document.getElementById(tabName).classList.add('active');
+    const targetContent = document.getElementById(tabName);
+    if (targetContent) {
+        targetContent.classList.add('active');
+    }
     
     // Add active class to selected tab
-    event.target.classList.add('active');
+    if (event && event.target) {
+        event.target.classList.add('active');
+    }
     
     // Update content based on tab
     switch(tabName) {
@@ -64,6 +87,36 @@ function hideOutput(elementId) {
     if (element) {
         element.classList.add('hidden');
     }
+}
+
+function clearWalletQr() {
+    const container = document.getElementById('walletQr');
+    const qrHolder = document.getElementById('walletQrCode');
+    if (qrHolder) {
+        qrHolder.innerHTML = '';
+    }
+    if (container) {
+        container.classList.add('hidden');
+    }
+}
+
+function renderWalletQr(address) {
+    const container = document.getElementById('walletQr');
+    const qrHolder = document.getElementById('walletQrCode');
+
+    if (!container || !qrHolder) return;
+
+    qrHolder.innerHTML = '';
+
+    new QRCode(qrHolder, {
+        text: address,
+        width: 220,
+        height: 220,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+    });
+    container.classList.remove('hidden');
 }
 
 // Dashboard updates
@@ -140,6 +193,7 @@ function updateTransactionList() {
 
 // Wallet tab functions
 async function createWallet() {
+    clearWalletQr();
     showLoading('walletOutput');
     
     try {
@@ -157,6 +211,7 @@ async function createWallet() {
             `Balance: 0 QTC\n\n` +
             `⚠️ Save your private key securely!`
         );
+        renderWalletQr(address);
     } catch (error) {
         showOutput('walletOutput', `Error: ${error.message}`, true);
     }
@@ -219,6 +274,77 @@ async function sendTransaction() {
     } catch (error) {
         showOutput('transactionOutput', `Error: ${error.message}`, true);
     }
+}
+
+function aiSuggestTransaction() {
+    const source = document.getElementById('aiSourceAddress').value;
+    const destination = document.getElementById('aiDestinationHint').value;
+    const useCase = document.getElementById('aiUseCase').value;
+
+    if (!source) {
+        showOutput('aiOutput', 'Enter a source wallet address for the AI assistant.', true);
+        return;
+    }
+
+    if (!quantumBlockchain) {
+        showOutput('aiOutput', 'Blockchain not initialized', true);
+        return;
+    }
+
+    const balance = quantumBlockchain.getBalance(source);
+    if (balance <= 0) {
+        showOutput('aiOutput', `No balance found for ${formatAddress(source)}.`, true);
+        return;
+    }
+
+    let suggestedAmount = Math.max(0.01, Math.min(balance * 0.25, balance));
+    let message = '';
+    let target = destination || 'qb13cc27ce556677ad2f6816d5ea500f6143166bf7';
+
+    switch (useCase) {
+        case 'save':
+            suggestedAmount = Math.max(0.01, balance * 0.10);
+            message = `AI recommends a conservative transfer to preserve balance.`;
+            break;
+        case 'bridge':
+            suggestedAmount = Math.max(0.01, balance * 0.30);
+            target = '3LqERDaxMG8W9FG1p8bpBqF92CeBV7R6Zx';
+            message = `AI suggests sending a bridge-sized amount to a BTC gateway.\n`;
+            break;
+        default:
+            message = `AI recommends a quick transfer.`;
+            break;
+    }
+
+    const result = {
+        source,
+        destination: target,
+        amount: parseFloat(suggestedAmount.toFixed(6)),
+        message
+    };
+
+    window.aiTransactionSuggestion = result;
+    document.getElementById('aiDestinationHint').value = target;
+
+    showOutput('aiOutput', 
+        `${message}\n\n` +
+        `Source: ${formatAddress(result.source)}\n` +
+        `Destination: ${formatAddress(result.destination)}\n` +
+        `Suggested Amount: ${formatAmount(result.amount)} QTC` 
+    );
+}
+
+function aiApplySuggestion() {
+    const suggestion = window.aiTransactionSuggestion;
+    if (!suggestion) {
+        showOutput('aiOutput', 'Run AI suggestion first.', true);
+        return;
+    }
+
+    document.getElementById('fromAddress').value = suggestion.source;
+    document.getElementById('toAddress').value = suggestion.destination;
+    document.getElementById('amount').value = suggestion.amount;
+    showOutput('aiOutput', 'Suggestion applied to the transaction form. You can now send it.', false);
 }
 
 async function mineBlock() {
@@ -336,6 +462,103 @@ function performSwap() {
     } catch (error) {
         showOutput('swapOutput', `Error: ${error.message}`, true);
     }
+}
+
+function createOrthUsdcPool() {
+    const creator = document.getElementById('quickPoolCreator').value;
+    if (!creator) {
+        showOutput('quickPoolOutput', 'Enter a creator address for the pool', true);
+        return;
+    }
+
+    if (!quantumDeFi) {
+        showOutput('quickPoolOutput', 'DeFi protocol not initialized', true);
+        return;
+    }
+
+    try {
+        const poolId = quantumDeFi.createLiquidityPool('ORTH', 'USDC', 20, 2000, creator);
+        showOutput('quickPoolOutput', 
+            `ORTH/USDC Pool Created!\n\n` +
+            `Pool ID: ${poolId}\n` +
+            `ORTH Reserve: 20\n` +
+            `USDC Reserve: 2000\n` +
+            `Creator: ${formatAddress(creator)}`
+        );
+        refreshPools();
+        updatePoolSelect();
+    } catch (error) {
+        showOutput('quickPoolOutput', `Error: ${error.message}`, true);
+    }
+}
+
+function autoFillOrthUsdcSwap() {
+    if (!quantumDeFi) {
+        showOutput('swapOutput', 'DeFi protocol not initialized', true);
+        return;
+    }
+
+    const pools = Array.from(quantumDeFi.liquidityPools.values()).filter(pool =>
+        (pool.tokenA === 'ORTH' && pool.tokenB === 'USDC') ||
+        (pool.tokenA === 'USDC' && pool.tokenB === 'ORTH')
+    );
+
+    if (pools.length === 0) {
+        showOutput('swapOutput', 'No ORTH/USDC pool found. Create one first.', true);
+        return;
+    }
+
+    const bestPool = pools.reduce((winner, pool) => {
+        const reserveA = parseFloat(pool.reserveA || 0);
+        const reserveB = parseFloat(pool.reserveB || 0);
+        const liquidity = reserveA + reserveB;
+        return liquidity > (winner.liquidity || 0) ? { pool, liquidity } : winner;
+    }, { pool: null, liquidity: 0 }).pool;
+
+    if (!bestPool) {
+        showOutput('swapOutput', 'Unable to select the best ORTH/USDC pool.', true);
+        return;
+    }
+
+    const poolSelect = document.getElementById('swapPoolSelect');
+    if (poolSelect) {
+        poolSelect.value = bestPool.id;
+    }
+
+    document.getElementById('inputToken').value = 'ORTH';
+    document.getElementById('inputAmount').value = 1;
+    document.getElementById('minOutput').value = 0.95;
+
+    const expectedOutput = estimateSwapOutput(bestPool, 'ORTH', 1);
+    const expectedOutputText = expectedOutput !== null ? `${formatAmount(expectedOutput)} USDC` : 'unavailable';
+
+    showOutput('swapOutput', 
+        `Selected best ORTH/USDC pool ${bestPool.id} by liquidity. ` +
+        `Input ready for 1 ORTH -> USDC. Expected output: ${expectedOutputText}.`,
+        false
+    );
+}
+
+function estimateSwapOutput(pool, tokenIn, amountIn) {
+    if (!pool || amountIn <= 0) return null;
+
+    const feeRate = 0.003;
+    const amountInWithFee = amountIn * (1 - feeRate);
+
+    let reserveIn, reserveOut;
+    if (tokenIn === pool.tokenA) {
+        reserveIn = parseFloat(pool.reserveA) || 0;
+        reserveOut = parseFloat(pool.reserveB) || 0;
+    } else if (tokenIn === pool.tokenB) {
+        reserveIn = parseFloat(pool.reserveB) || 0;
+        reserveOut = parseFloat(pool.reserveA) || 0;
+    } else {
+        return null;
+    }
+
+    if (reserveIn <= 0 || reserveOut <= 0) return null;
+
+    return (amountInWithFee * reserveOut) / (reserveIn + amountInWithFee);
 }
 
 function refreshPools() {
@@ -488,6 +711,36 @@ async function burnQuantum() {
     }
 }
 
+async function swapOrthToBTC() {
+    const fromAddress = document.getElementById('orthSender').value;
+    const amount = parseFloat(document.getElementById('orthAmount').value);
+    const bitcoinRecipient = document.getElementById('orthBitcoinRecipient').value;
+
+    if (!amount || !bitcoinRecipient) {
+        showOutput('orthSwapOutput', 'Enter an ORTH amount and Bitcoin recipient address', true);
+        return;
+    }
+
+    showLoading('orthSwapOutput');
+    try {
+        const result = await api('/bridge/swap-orth-btc', {
+            method: 'POST',
+            body: JSON.stringify({ fromAddress, amount, bitcoinRecipient })
+        });
+
+        showOutput('orthSwapOutput', 
+            `ORTH Swap to BTC complete!\n\n` +
+            `Amount ORTH: ${formatAmount(amount)}\n` +
+            `Received BTC: ${result.btcAmount}\n` +
+            `Fee: ${result.fee}\n` +
+            `Bitcoin TX: ${result.txId}\n` +
+            `Recipient: ${formatAddress(bitcoinRecipient)}`
+        );
+    } catch (error) {
+        showOutput('orthSwapOutput', `Error: ${error.message}`, true);
+    }
+}
+
 function refreshBridgeStats() {
     if (!bitcoinBridge) return;
     
@@ -536,6 +789,200 @@ function getBridgeHistory() {
         `;
         historyDiv.appendChild(transferElement);
     });
+}
+
+async function createBTCWallet() {
+    showLoading('btcWalletOutput');
+    try {
+        const result = await api('/btc/wallet/create', { method: 'POST', body: '{}' });
+        const wallet = result.wallet || result;
+        showOutput('btcWalletOutput',
+            `BTC Wallet Created!\n` +
+            `Address: ${wallet.address}\n` +
+            `Private Key: ${wallet.privateKeyWIF || wallet.privateKey}\n` +
+            `Network: ${wallet.network}`
+        );
+    } catch (error) {
+        showOutput('btcWalletOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function requestBTCFaucet() {
+    const address = document.getElementById('btcFaucetAddress').value;
+    if (!address) {
+        showOutput('btcFaucetOutput', 'Enter a BTC address to fund', true);
+        return;
+    }
+    showLoading('btcFaucetOutput');
+    try {
+        const result = await api('/btc/faucet', { method: 'POST', body: JSON.stringify({ address }) });
+        showOutput('btcFaucetOutput', `BTC Faucet result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('btcFaucetOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function sendRealBTC() {
+    const address = document.getElementById('btcSendAddress').value;
+    const amount = parseFloat(document.getElementById('btcSendAmount').value);
+    if (!address || !amount) {
+        showOutput('btcSendOutput', 'Enter a BTC address and amount', true);
+        return;
+    }
+    showLoading('btcSendOutput');
+    try {
+        const result = await api('/btc/send-real', { method: 'POST', body: JSON.stringify({ address, amount }) });
+        showOutput('btcSendOutput', `BTC Send result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('btcSendOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function estimateBtcFromUsd() {
+    const usdAmount = parseFloat(document.getElementById('btcUsdAmount').value);
+    if (!usdAmount || usdAmount <= 0) {
+        showOutput('btcSendOutput', 'Enter a valid USD amount to estimate BTC', true);
+        return;
+    }
+
+    showLoading('btcSendOutput');
+
+    try {
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+        if (!response.ok) {
+            throw new Error(`Price fetch failed: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        const btcPrice = parseFloat(data?.bitcoin?.usd);
+        if (!btcPrice || btcPrice <= 0) {
+            throw new Error('Invalid BTC price response');
+        }
+
+        const estimatedBtc = usdAmount / btcPrice;
+        document.getElementById('btcSendAmount').value = estimatedBtc.toFixed(8);
+        showOutput('btcSendOutput', `Estimated ${estimatedBtc.toFixed(8)} BTC for $${usdAmount.toFixed(2)}. BTC amount field updated.`, false);
+    } catch (error) {
+        showOutput('btcSendOutput', `Error estimating BTC: ${error.message}`, true);
+    }
+}
+
+async function createETHWallet() {
+    showLoading('ethWalletOutput');
+    try {
+        const result = await api('/eth/wallet/create', { method: 'POST', body: '{}' });
+        const wallet = result.wallet || result;
+        showOutput('ethWalletOutput',
+            `ETH Wallet Created!\n` +
+            `Address: ${wallet.address}\n` +
+            `Private Key: ${wallet.privateKey}\n` +
+            `Network: ${wallet.network}`
+        );
+    } catch (error) {
+        showOutput('ethWalletOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function requestETHFaucet() {
+    const address = document.getElementById('ethFaucetAddress').value;
+    if (!address) {
+        showOutput('ethFaucetOutput', 'Enter an ETH address to fund', true);
+        return;
+    }
+    showLoading('ethFaucetOutput');
+    try {
+        const result = await api('/eth/faucet', { method: 'POST', body: JSON.stringify({ address }) });
+        showOutput('ethFaucetOutput', `ETH Faucet result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('ethFaucetOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function createXRPWallet() {
+    showLoading('xrpWalletOutput');
+    try {
+        const result = await api('/xrp/wallet/create', { method: 'POST', body: '{}' });
+        const wallet = result.wallet || result;
+        showOutput('xrpWalletOutput',
+            `XRP Wallet Created!\n` +
+            `Address: ${wallet.address}\n` +
+            `Seed: ${wallet.seed}\n` +
+            `Public Key: ${wallet.publicKey}`
+        );
+    } catch (error) {
+        showOutput('xrpWalletOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function requestXRPFaucet() {
+    const address = document.getElementById('xrpFaucetAddress').value;
+    if (!address) {
+        showOutput('xrpFaucetOutput', 'Enter an XRP address to fund', true);
+        return;
+    }
+    showLoading('xrpFaucetOutput');
+    try {
+        const result = await api('/xrp/faucet', { method: 'POST', body: JSON.stringify({ address }) });
+        showOutput('xrpFaucetOutput', `XRP Faucet result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('xrpFaucetOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function lockBTCToQuantum() {
+    const fromAddress = document.getElementById('btcLockAddress').value;
+    const recipient = document.getElementById('btcQuantumRecipient').value;
+    const amount = parseFloat(document.getElementById('btcQuantumAmount').value);
+    if (!fromAddress || !recipient || !amount) {
+        showOutput('btcLockOutput', 'Enter a BTC address, quantum recipient, and BTC amount', true);
+        return;
+    }
+    showLoading('btcLockOutput');
+    try {
+        const result = await api('/btc/lock-to-quantum', { method: 'POST', body: JSON.stringify({ fromAddress, btcAmount: amount, quantumRecipient: recipient }) });
+        showOutput('btcLockOutput', `BTC Lock result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('btcLockOutput', `Error: ${error.message}`, true);
+    }
+}
+
+function fillLock300BTC() {
+    document.getElementById('btcQuantumAmount').value = 300;
+    showOutput('btcLockOutput', 'Filled BTC lock amount to 300 BTC. Enter your BTC address and quantum recipient, then click Lock BTC to Quantum.', false);
+}
+
+async function lockETHToQuantum() {
+    const fromAddress = document.getElementById('ethLockAddress').value;
+    const recipient = document.getElementById('ethQuantumRecipient').value;
+    const amount = parseFloat(document.getElementById('ethQuantumAmount').value);
+    if (!fromAddress || !recipient || !amount) {
+        showOutput('ethLockOutput', 'Enter an ETH address, quantum recipient, and ETH amount', true);
+        return;
+    }
+    showLoading('ethLockOutput');
+    try {
+        const result = await api('/eth/lock-to-quantum', { method: 'POST', body: JSON.stringify({ fromAddress, ethAmount: amount, quantumRecipient: recipient }) });
+        showOutput('ethLockOutput', `ETH Lock result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('ethLockOutput', `Error: ${error.message}`, true);
+    }
+}
+
+async function lockXRPToQuantum() {
+    const fromAddress = document.getElementById('xrpLockAddress').value;
+    const recipient = document.getElementById('xrpQuantumRecipient').value;
+    const amount = parseFloat(document.getElementById('xrpQuantumAmount').value);
+    if (!fromAddress || !recipient || !amount) {
+        showOutput('xrpLockOutput', 'Enter an XRP address, quantum recipient, and XRP amount', true);
+        return;
+    }
+    showLoading('xrpLockOutput');
+    try {
+        const result = await api('/xrp/lock-to-quantum', { method: 'POST', body: JSON.stringify({ fromAddress, xrpAmount: amount, quantumRecipient: recipient }) });
+        showOutput('xrpLockOutput', `XRP Lock result:\n${JSON.stringify(result, null, 2)}`);
+    } catch (error) {
+        showOutput('xrpLockOutput', `Error: ${error.message}`, true);
+    }
 }
 
 // Consensus tab functions

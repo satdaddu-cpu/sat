@@ -1,0 +1,290 @@
+{
+  "tokens": [
+    {
+      "symbol": "QTC",
+      "name": "Quantum Token",
+      "decimals": 18,
+      "address": "qb1_genesis_address",
+      "chainId": 1,
+      "logo": "⚛️",
+      "description": "Native token of Quantum Blockchain Genesis",
+      "coingeckoId": "quantum-token",
+      "official": true,
+      "tags": ["native", "quantum-resistant", "dex"],
+      "color": "#667eea"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "decimals": 6,
+      "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "chainId": 1,
+      "logo": "💵",
+      "description": "Stablecoin pegged to US Dollar",
+      "coingeckoId": "tether",
+      "official": true,
+      "tags": ["stablecoin", "usd", "ethereum"],
+      "color": "#26a17b"
+    },
+    {
+      "symbol": "USDC",
+      "name": "Circle USD",
+      "decimals": 6,
+      "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "chainId": 1,
+      "logo": "💎",
+      "description": "Regulated stablecoin issued by Circle",
+      "coingeckoId": "usd-coin",
+      "official": true,
+      "tags": ["stablecoin", "usd", "ethereum"],
+      "color": "#2775ca"
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "decimals": 18,
+      "address": "0x0000000000000000000000000000000000000000",
+      "chainId": 1,
+      "logo": "Ξ",
+      "description": "Native currency of Ethereum network",
+      "coingeckoId": "ethereum",
+      "official": true,
+      "tags": ["layer1", "evm", "defi"],
+      "color": "#627eea"
+    },
+    {
+      "symbol": "BTC",
+      "name": "Bitcoin",
+      "decimals": 8,
+      "address": "bitcoin:native",
+      "chainId": 0,
+      "logo": "₿",
+      "description": "First and largest cryptocurrency",
+      "coingeckoId": "bitcoin",
+      "official": true,
+      "tags": ["bitcoin", "layer1", "pow"],
+      "color": "#f7931a"
+    },
+    {
+      "symbol": "DAI",
+      "name": "Dai Stablecoin",
+      "decimals": 18,
+      "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+      "chainId": 1,
+      "logo": "◆",
+      "description": "Decentralized stablecoin backed by crypto",
+      "coingeckoId": "dai",
+      "official": true,
+      "tags": ["stablecoin", "defi", "ethereum"],
+      "color": "#f4d03f"
+    },
+    {
+      "symbol": "LINK",
+      "name": "Chainlink",
+      "decimals": 18,
+      "address": "0x514910771af9ca656af840dff83e8264ecf986ca",
+      "chainId": 1,
+      "logo": "🔗",
+      "description": "Decentralized oracle network",
+      "coingeckoId": "chainlink",
+      "official": true,
+      "tags": ["oracle", "defi", "ethereum"],
+      "color": "#375bd2"
+    },
+    {
+      "symbol": "UNI",
+      "name": "Uniswap",
+      "decimals": 18,
+      "address": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+      "chainId": 1,
+      "logo": "🦄",
+      "description": "Governance token for Uniswap DEX",
+      "coingeckoId": "uniswap",
+      "official": true,
+      "tags": ["dex", "ethereum", "governance"],
+      "color": "#ff007a"
+    },
+    {
+      "symbol": "AAVE",
+      "name": "Aave",
+      "decimals": 18,
+      "address": "0x7fc66500c84a76ad7e9c93437e434122a1c3f7d7",
+      "chainId": 1,
+      "logo": "👻",
+      "description": "Lending protocol governance token",
+      "coingeckoId": "aave",
+      "official": true,
+      "tags": ["lending", "defi", "ethereum"],
+      "color": "#2d3561"
+    },
+    {
+      "symbol": "WBTC",
+      "name": "Wrapped Bitcoin",
+      "decimals": 8,
+      "address": "0x2260fac5e5542a773aa44fbcff9d822025f1744ff",
+      "chainId": 1,
+      "logo": "⚪",
+      "description": "Bitcoin wrapped on Ethereum",
+      "coingeckoId": "wrapped-bitcoin",
+      "official": true,
+      "tags": ["bitcoin", "wrapped", "ethereum"],
+      "color": "#f09242"
+    },
+    {
+      "symbol": "WETH",
+      "name": "Wrapped Ether",
+      "decimals": 18,
+      "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "chainId": 1,
+      "logo": "Ξ",
+      "description": "Ethereum wrapped as ERC20 token",
+      "coingeckoId": "weth",
+      "official": true,
+      "tags": ["ethereum", "wrapped", "erc20"],
+      "color": "#627eea"
+    },
+    {
+      "symbol": "USDC.e",
+      "name": "USDC (Ethereum)",
+      "decimals": 6,
+      "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "chainId": 1,
+      "logo": "💳",
+      "description": "USDC on Ethereum network",
+      "coingeckoId": "usd-coin",
+      "official": true,
+      "tags": ["stablecoin", "ethereum"],
+      "color": "#2775ca"
+    },
+    {
+      "symbol": "MATIC",
+      "name": "Polygon",
+      "decimals": 18,
+      "address": "0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0",
+      "chainId": 1,
+      "logo": "🔷",
+      "description": "Ethereum scaling solution",
+      "coingeckoId": "matic-network",
+      "official": true,
+      "tags": ["layer2", "ethereum", "scaling"],
+      "color": "#8247e5"
+    },
+    {
+      "symbol": "ARB",
+      "name": "Arbitrum",
+      "decimals": 18,
+      "address": "0xb50721bcf8d731654d480550ed290d4a6f2c278d",
+      "chainId": 1,
+      "logo": "▲",
+      "description": "Arbitrum rollup governance token",
+      "coingeckoId": "arbitrum",
+      "official": true,
+      "tags": ["layer2", "ethereum"],
+      "color": "#28a0f0"
+    },
+    {
+      "symbol": "OP",
+      "name": "Optimism",
+      "decimals": 18,
+      "address": "0x4200000000000000000000000000000000000042",
+      "chainId": 10,
+      "logo": "⚪",
+      "description": "Optimism rollup governance token",
+      "coingeckoId": "optimism",
+      "official": true,
+      "tags": ["layer2", "ethereum"],
+      "color": "#ff0420"
+    },
+    {
+      "symbol": "STETH",
+      "name": "Lido Staked ETH",
+      "decimals": 18,
+      "address": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+      "chainId": 1,
+      "logo": "🟢",
+      "description": "Ethereum staking token",
+      "coingeckoId": "lido-dao",
+      "official": true,
+      "tags": ["staking", "defi", "ethereum"],
+      "color": "#00a3e0"
+    },
+    {
+      "symbol": "CURVE",
+      "name": "Curve DAO",
+      "decimals": 18,
+      "address": "0xd533a949740bb3306d119cc777fa900ba034cd52",
+      "chainId": 1,
+      "logo": "◯",
+      "description": "Stablecoin DEX governance token",
+      "coingeckoId": "curve-dao-token",
+      "official": true,
+      "tags": ["dex", "defi", "ethereum"],
+      "color": "#e6006f"
+    },
+    {
+      "symbol": "MKR",
+      "name": "Maker",
+      "decimals": 18,
+      "address": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2",
+      "chainId": 1,
+      "logo": "🅼",
+      "description": "MakerDAO governance token",
+      "coingeckoId": "maker",
+      "official": true,
+      "tags": ["defi", "ethereum", "governance"],
+      "color": "#1bce46"
+    }
+  ],
+  "networks": {
+    "1": {
+      "name": "Ethereum Mainnet",
+      "chainId": 1,
+      "rpcUrl": "https://eth-mainnet.g.alchemy.com/v2/demo",
+      "symbol": "ETH",
+      "blockExplorer": "https://etherscan.io"
+    },
+    "137": {
+      "name": "Polygon",
+      "chainId": 137,
+      "rpcUrl": "https://polygon-rpc.com",
+      "symbol": "MATIC",
+      "blockExplorer": "https://polygonscan.com"
+    },
+    "42161": {
+      "name": "Arbitrum One",
+      "chainId": 42161,
+      "rpcUrl": "https://arb1.arbitrum.io/rpc",
+      "symbol": "ETH",
+      "blockExplorer": "https://arbiscan.io"
+    },
+    "10": {
+      "name": "Optimism",
+      "chainId": 10,
+      "rpcUrl": "https://mainnet.optimism.io",
+      "symbol": "ETH",
+      "blockExplorer": "https://optimistic.etherscan.io"
+    },
+    "0": {
+      "name": "Bitcoin",
+      "chainId": 0,
+      "symbol": "BTC",
+      "blockExplorer": "https://blockchain.com",
+      "isMainnet": true
+    },
+    "1-quantum": {
+      "name": "Quantum Blockchain Genesis",
+      "chainId": "1-quantum",
+      "symbol": "QTC",
+      "description": "Quantum-resistant blockchain",
+      "consensus": "Proof-of-Work",
+      "blockTime": 15
+    }
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastUpdated": "2026-05-31T11:20:00Z",
+    "totalTokens": 18,
+    "totalNetworks": 6,
+    "description": "Comprehensive token registry for Quantum Blockchain Genesis DeFi platform"
+  }
+}

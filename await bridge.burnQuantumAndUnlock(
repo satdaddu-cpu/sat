@@ -1,0 +1,5 @@
+await bridge.burnQuantumAndUnlock(
+  quantumSender,
+  amount,
+  bitcoinRecipient
+)

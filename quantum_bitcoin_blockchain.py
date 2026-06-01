@@ -1,17 +1,21 @@
 import hashlib
 import time
-import random
+from dataclasses import dataclass, field
+from typing import Any, List
 
+@dataclass
 class QuantumBlock:
-    def __init__(self, index, previous_hash, timestamp, data, nonce=0):
-        self.index = index
-        self.previous_hash = previous_hash
-        self.timestamp = timestamp
-        self.data = data
-        self.nonce = nonce
+    index: int
+    previous_hash: str
+    timestamp: float
+    data: Any
+    nonce: int = 0
+    hash: str = field(init=False)
+
+    def __post_init__(self) -> None:
         self.hash = self.calculate_hash()
 
-    def calculate_hash(self):
+    def calculate_hash(self) -> str:
         # Optimized quantum-resistant hash
         # Reduced from 4 total hash operations to 2 for better performance
         # while maintaining security through SHA-256's strength
@@ -19,34 +23,34 @@ class QuantumBlock:
         
         # First round: SHA-256
         hash_result = hashlib.sha256(block_string.encode()).hexdigest()
-        
+        A
         # Second round: Additional SHA-256 for quantum resistance simulation
         # (Reduced from 3 additional iterations to 1 for performance)
         hash_result = hashlib.sha256(hash_result.encode()).hexdigest()
         
         return hash_result
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Block(index={self.index}, hash={self.hash[:16]}..., previous_hash={self.previous_hash[:16]}...)"
 
 
 class QuantumBlockchain:
     def __init__(self):
-        self.chain = []
+        self.chain: List[QuantumBlock] = []
         self.difficulty = 4  # Number of leading zeros required in hash
         self.create_genesis_block()
 
-    def create_genesis_block(self):
+    def create_genesis_block(self) -> QuantumBlock:
         """Create the first block in the blockchain"""
         genesis_block = QuantumBlock(0, "0", time.time(), "Genesis Block")
         self.chain.append(genesis_block)
         return genesis_block
 
-    def get_latest_block(self):
+    def get_latest_block(self) -> QuantumBlock:
         """Get the most recent block in the chain"""
         return self.chain[-1]
 
-    def add_block(self, data):
+    def add_block(self, data: Any) -> QuantumBlock:
         """Add a new block to the blockchain"""
         previous_block = self.get_latest_block()
         new_index = previous_block.index + 1
@@ -58,19 +62,20 @@ class QuantumBlockchain:
         self.chain.append(new_block)
         return new_block
 
-    def mine_block(self, block):
+    def mine_block(self, block: QuantumBlock) -> QuantumBlock:
         """Mine a block by finding a hash with required difficulty"""
         target = "0" * self.difficulty
         
-        while block.hash[:self.difficulty] != target:
+        while not block.hash.startswith(target):
             block.nonce += 1
             block.hash = block.calculate_hash()
         
         print(f"Block mined: {block.hash}")
         return block
 
-    def is_chain_valid(self):
+    def is_chain_valid(self) -> bool:
         """Verify the integrity of the blockchain"""
+        target = "0" * self.difficulty
         for i in range(1, len(self.chain)):
             current_block = self.chain[i]
             previous_block = self.chain[i - 1]
@@ -86,17 +91,17 @@ class QuantumBlockchain:
                 return False
 
             # Check if block meets difficulty requirement
-            if current_block.hash[:self.difficulty] != "0" * self.difficulty:
+            if not current_block.hash.startswith(target):
                 print(f"Block {i} doesn't meet difficulty requirement")
                 return False
 
         return True
 
-    def display_chain(self):
+    def display_chain(self) -> None:
         """Display all blocks in the blockchain"""
         for block in self.chain:
             print(f"\nBlock #{block.index}")
-            print(f"Timestamp: {block.timestamp}")
+            print(f"Timestamp: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(block.timestamp))}")
             print(f"Data: {block.data}")
             print(f"Nonce: {block.nonce}")
             print(f"Hash: {block.hash}")
@@ -104,7 +109,7 @@ class QuantumBlockchain:
             print("-" * 80)
 
 
-def main():
+def main() -> None:
     """Demonstrate the quantum blockchain"""
     print("=" * 80)
     print("Quantum-Resistant Bitcoin Blockchain Demo")

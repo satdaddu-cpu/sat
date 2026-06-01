@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { getGenesisBitcoinAddress } = require('../config/genesis');
 
 /**
  * Quantum-resistant consensus mechanism for the Genesis blockchain
@@ -18,7 +19,7 @@ class QuantumConsensus extends EventEmitter {
         this.minimumStake = 1000;
         this.slashingRate = 0.1; // 10% slashing for malicious behavior
         this.rewardRate = 0.05; // 5% annual staking reward
-        this.genesisValidator = 'bc1qkm8plv5449r3t53dge6x6rmutk3wtkjlwczx8h';
+        this.genesisValidator = blockchain?.genesisAddress || getGenesisBitcoinAddress();
         this.quantumProofAlgorithm = 'CRYSTALS-Dilithium';
         this.lastEpochTime = Date.now();
         

@@ -1,0 +1,32 @@
+{
+  "tokens": [
+    {
+      "symbol": "LINK",
+      "name": "Chainlink",
+      "decimals": 18,
+      "supply": 1000000,
+      "type": "utility"
+    },
+    {
+      "symbol": "UNI",
+      "name": "Uniswap",
+      "decimals": 18,
+      "supply": 1000000,
+      "type": "utility"
+    },
+    {
+      "symbol": "DAI",
+      "name": "DAI Stablecoin",
+      "decimals": 18,
+      "supply": 1000000,
+      "type": "stablecoin"
+    },
+    {
+      "symbol": "AAVE",
+      "name": "Aave",
+      "decimals": 18,
+      "supply": 1000000,
+      "type": "governance"
+    }
+  ]
+}

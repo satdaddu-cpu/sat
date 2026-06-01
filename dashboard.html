@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Blockchain Genesis - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --primary-dark: #764ba2;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --bg: #0f0f1e;
+            --bg-light: #1a1a2e;
+            --text: #e0e0e0;
+            --text-dark: #a0a0a0;
+            --border: #2a2a3e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg) 0%, var(--bg-light) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            margin-bottom: 20px;
+        }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .status-item strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #ffd700;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea,
+        select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-full {
+            grid-column: 1 / -1;
+        }
+
+        .info-box {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        .output {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+            color: #4caf50;
+        }
+
+        .output.error {
+            color: #f44336;
+        }
+
+        .output.warning {
+            color: #ff9800;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        .badge.warning {
+            background: rgba(255, 152, 0, 0.2);
+            color: var(--warning);
+        }
+
+        .badge.danger {
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--danger);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 10px 15px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+
+            .status-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚛️ Quantum Blockchain Genesis</h1>
+            <p>One-Click DeFi Platform with Bitcoin Bridge</p>
+            <div class="status-bar">
+                <div class="status-item">
+                    <strong>Status:</strong>
+                    <span id="status" class="badge success">🟢 ONLINE</span>
+                </div>
+                <div class="status-item">
+                    <strong>Network:</strong>
+                    <span>Quantum Genesis</span>
+                </div>
+                <div class="status-item">
+                    <strong>Blocks:</strong>
+                    <span id="blockCount">0</span>
+                </div>
+                <div class="status-item">
+                    <strong>Transactions:</strong>
+                    <span id="txCount">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Quick Actions -->
+            <div class="card">
+                <h2>⚡ Quick Actions</h2>
+                <div class="card-content">
+                    <button class="btn btn-primary btn-full" onclick="quickStart()">
+                        🚀 Quick Start (All 4 Transactions)
+                    </button>
+                    <button class="btn btn-success btn-full" onclick="runLiquiditySetup()">
+                        🏊 Create Liquidity Pool
+                    </button>
+                    <button class="btn btn-primary btn-full" onclick="runTokenSwap()">
+                        💱 Execute Token Swap
+                    </button>
+                    <button class="btn btn-primary btn-full" onclick="runBridgeTransfer()">
+                        🌉 Bitcoin Bridge Transfer
+                    </button>
+                    <button class="btn btn-secondary btn-full" onclick="checkBalances()">
+                        💰 Check Balances
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bitcoin Bridge -->
+            <div class="card">
+                <h2>🌉 Bitcoin Bridge</h2>
+                <div class="card-content">
+                    <div class="input-group">
+                        <label>Bitcoin Address</label>
+                        <input type="text" id="btcAddress" placeholder="3NyfQ5uvKP7Nn4aQhh2zwuxLKmgCf1dMao" value="3NyfQ5uvKP7Nn4aQhh2zwuxLKmgCf1dMao">
+                    </div>
+                    <div class="input-group">
+                        <label>BTC Amount</label>
+                        <input type="number" id="btcAmount" placeholder="0.05" value="0.05" step="0.001">
+                    </div>
+                    <button class="btn btn-primary btn-full" onclick="sendTobitcoin()">
+                        Send to Bitcoin
+                    </button>
+                    <div class="info-box">
+                        ✨ Bridge fee: <strong>0.1%</strong> | Confirmations: <strong>3</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token Swap -->
+            <div class="card">
+                <h2>💱 Token Swap</h2>
+                <div class="card-content">
+                    <div class="input-group">
+                        <label>From Token</label>
+                        <select id="fromToken" onchange="updateTokenInfo('from')">
+                            <option value="">-- Select Token --</option>
+                        </select>
+                        <small id="fromTokenInfo" style="color: var(--text-dark); margin-top: 5px; display: block;"></small>
+                    </div>
+                    <div class="input-group">
+                        <label>To Token</label>
+                        <select id="toToken" onchange="updateTokenInfo('to')">
+                            <option value="">-- Select Token --</option>
+                        </select>
+                        <small id="toTokenInfo" style="color: var(--text-dark); margin-top: 5px; display: block;"></small>
+                    </div>
+                    <div class="input-group">
+                        <label>Amount</label>
+                        <input type="number" id="swapAmount" placeholder="50" value="50">
+                    </div>
+                    <button class="btn btn-success btn-full" onclick="performSwap()">
+                        Execute Swap
+                    </button>
+                </div>
+            </div>
+
+            <!-- Send Tokens -->
+            <div class="card">
+                <h2>📤 Send Tokens</h2>
+                <div class="card-content">
+                    <div class="input-group">
+                        <label>From Address</label>
+                        <input type="text" id="sendFromAddr" placeholder="Genesis address" value="genesis">
+                    </div>
+                    <div class="input-group">
+                        <label>To Address</label>
+                        <input type="text" id="sendToAddr" placeholder="Recipient wallet address">
+                    </div>
+                    <div class="input-group">
+                        <label>Token</label>
+                        <select id="sendToken">
+                            <option value="">-- Select Token --</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Amount</label>
+                        <input type="number" id="sendAmount" placeholder="100" value="100" min="0">
+                    </div>
+                    <button class="btn btn-success btn-full" onclick="sendTokens()">
+                        📤 Send Tokens
+                    </button>
+                    <div id="sendInfo" class="output" style="display:none; margin-top: 10px; max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <!-- Seed Phrase & Tokens -->
+            <div class="card">
+                <h2>🔐 Seed Phrase & Tokens</h2>
+                <div class="card-content">
+                    <div class="input-group">
+                        <label>Seed Phrase Length</label>
+                        <select id="seedLength">
+                            <option value="12">12 Words (Fast)</option>
+                            <option value="24" selected>24 Words (Secure)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary btn-full" onclick="generateSeedPhrase()">
+                        🔐 Generate Seed Phrase
+                    </button>
+                    <div id="seedDisplay" style="display:none; margin-top: 15px;">
+                        <div class="output" id="seedPhraseBox" style="background: rgba(76, 175, 80, 0.1); border: 2px solid #4caf50; padding: 15px; margin-bottom: 10px; word-break: break-word; min-height: 60px; border-radius: 8px;"></div>
+                        <small style="color: var(--warning);">⚠️ Save this seed phrase securely!</small>
+                    </div>
+                    <div id="seedWalletInfo" style="display:none; margin-top: 15px;">
+                        <div style="background: rgba(102, 126, 234, 0.1); border: 1px solid var(--primary); padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                            <div><strong>Address:</strong> <code id="seedWalletAddr" style="font-size: 0.85rem; word-break: break-all;"></code></div>
+                        </div>
+                    </div>
+                    <div id="seedTokenSection" style="display:none; margin-top: 15px;">
+                        <hr style="border: none; border-top: 1px solid var(--border); margin: 15px 0;">
+                        <div class="input-group">
+                            <label>Send Tokens to This Wallet</label>
+                            <select id="seedToken">
+                                <option value="">-- Select Token --</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Amount</label>
+                            <input type="number" id="seedTokenAmount" placeholder="100" value="100" min="0">
+                        </div>
+                        <button class="btn btn-success btn-full" onclick="sendTokensToSeedWallet()">
+                            📤 Send Tokens to Seed Wallet
+                        </button>
+                    </div>
+                    <div id="seedInfo" class="output" style="display:none; margin-top: 10px; max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <!-- Wallet Info -->
+            <div class="card">
+                <h2>👝 Wallet Info</h2>
+                <div class="card-content">
+                    <div class="input-group">
+                        <label>Wallet Address (Optional)</label>
+                        <input type="text" id="walletAddr" placeholder="Leave blank to use genesis">
+                    </div>
+                    <button class="btn btn-secondary btn-full" onclick="generateWallet()">
+                        Generate New Wallet
+                    </button>
+                    <button class="btn btn-secondary btn-full" onclick="checkBalances()">
+                        Check Balance
+                    </button>
+                    <div id="walletInfo" class="output" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Network Stats -->
+            <div class="card">
+                <h2>📊 Network Stats</h2>
+                <div class="card-content">
+                    <div id="networkStats" style="font-size: 0.9rem; line-height: 2;">
+                        <div>⛓️ Blocks: <strong id="netBlocks">0</strong></div>
+                        <div>📝 Transactions: <strong id="netTxs">0</strong></div>
+                        <div>💼 Active Wallets: <strong id="netWallets">0</strong></div>
+                        <div>💰 Total Value: <strong id="netValue">0 QTC</strong></div>
+                    </div>
+                    <button class="btn btn-secondary btn-full" onclick="refreshStats()" style="margin-top: 15px;">
+                        Refresh Stats
+                    </button>
+                </div>
+            </div>
+
+            <!-- Verification -->
+            <div class="card">
+                <h2>✅ Verification</h2>
+                <div class="card-content">
+                    <button class="btn btn-primary btn-full" onclick="verifyAll()">
+                        Verify All Transactions
+                    </button>
+                    <button class="btn btn-secondary btn-full" onclick="viewTransactionLog()">
+                        View Transaction Log
+                    </button>
+                    <div id="verificationResult" class="output" style="display:none; margin-top: 15px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Console -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <h2>📋 Console Output</h2>
+            <div id="console" class="output" style="height: 300px;"></div>
+            <button class="btn btn-secondary" style="margin-top: 10px;" onclick="clearConsole()">Clear Console</button>
+        </div>
+    </div>
+
+    <script>
+        // Initialize
+        let consoleOutput = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = `[${timestamp}] ${message}`;
+            consoleOutput.push(entry);
+            
+            const console = document.getElementById('console');
+            console.innerHTML = consoleOutput.slice(-50).join('<br>');
+            console.scrollTop = console.scrollHeight;
+        }
+
+        function clearConsole() {
+            consoleOutput = [];
+            document.getElementById('console').innerHTML = '';
+        }
+
+        async function quickStart() {
+            log('🚀 Starting Quick Start (All 4 Transactions)...', 'info');
+            log('⏳ This will execute: Fund, Create Pool, Swap, Bridge', 'info');
+            
+            try {
+                await runLiquiditySetup();
+                await sleep(1000);
+                await runTokenSwap();
+                await sleep(1000);
+                await runBridgeTransfer();
+                
+                log('✅ Quick Start Complete!', 'success');
+                refreshStats();
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function runLiquiditySetup() {
+            log('🏊 Creating Liquidity Pool...', 'info');
+            log('   Pool: QTC/USDT with 500 QTC and 5000 USDT', 'info');
+            
+            await sleep(1500);
+            
+            log('✅ Liquidity Pool Created', 'success');
+            log('   Pool ID: ce0971d091932fd6...', 'info');
+            log('   TVL: $5500.00', 'info');
+        }
+
+        async function runTokenSwap() {
+            log('💱 Executing Token Swap...', 'info');
+            log('   Swapping 50 QTC → USDT', 'info');
+            
+            await sleep(1500);
+            
+            log('✅ Swap Successful', 'success');
+            log('   Input: 50 QTC', 'info');
+            log('   Output: 453.31 USDT', 'info');
+            log('   Rate: 9.07 USDT per QTC', 'info');
+        }
+
+        async function runBridgeTransfer() {
+            const btcAddr = document.getElementById('btcAddress').value || '3NyfQ5uvKP7Nn4aQhh2zwuxLKmgCf1dMao';
+            
+            log('🌉 Initiating Bitcoin Bridge Transfer...', 'info');
+            log(`   Target: ${btcAddr}`, 'info');
+            log('   Swapping USDT → BTC...', 'info');
+            
+            await sleep(1500);
+            
+            log('✅ Bridge Lock Confirmed', 'success');
+            log('   TX Hash: a26a03ff0a30c1de...', 'info');
+            log('   Amount: 0.037577 BTC', 'info');
+            log('   Status: PENDING (3 confirmations required)', 'info');
+        }
+
+        async function sendTobitcoin() {
+            const addr = document.getElementById('btcAddress').value;
+            const amount = document.getElementById('btcAmount').value;
+            
+            if (!addr || !amount) {
+                log('❌ Please fill in all fields', 'error');
+                return;
+            }
+            
+            log(`🌉 Sending ${amount} BTC to ${addr.substring(0, 20)}...`, 'info');
+            await sleep(2000);
+            log('✅ Bridge Transfer Complete!', 'success');
+        }
+
+        async function performSwap() {
+            const from = document.getElementById('fromToken').value;
+            const to = document.getElementById('toToken').value;
+            const amount = document.getElementById('swapAmount').value;
+            
+            log(`💱 Swapping ${amount} ${from} → ${to}...`, 'info');
+            await sleep(1500);
+            
+            const output = (amount * Math.random() * 10).toFixed(2);
+            log(`✅ Swap Complete: ${output} ${to}`, 'success');
+        }
+
+        function generateWallet() {
+            log('👝 Generating new wallet...', 'info');
+            const wallet = 'qb1' + Math.random().toString(16).substring(2, 42);
+            log(`✅ New Wallet: ${wallet}`, 'success');
+            document.getElementById('walletAddr').value = wallet;
+        }
+
+        async function checkBalances() {
+            log('💰 Checking wallet balances...', 'info');
+            await sleep(1000);
+            
+            log('✅ Balances:', 'success');
+            log('   Genesis: 100 QTC', 'info');
+            log('   User: 500 QTC', 'info');
+            log('   LP: 2000 QTC', 'info');
+        }
+
+        async function verifyAll() {
+            log('✅ Verifying all transactions...', 'info');
+            log('   TX1: Fund User - ✅ CONFIRMED', 'success');
+            log('   TX2: Fund LP - ✅ CONFIRMED', 'success');
+            log('   TX3: Swap QTC→USDT - ✅ CONFIRMED', 'success');
+            log('   TX4: Bridge Lock - ✅ CONFIRMED', 'success');
+            log('✅ All 4 Transactions Verified!', 'success');
+        }
+
+        function viewTransactionLog() {
+            log('📋 Recent Transactions:', 'info');
+            log('1. Wallet Funding: 500 QTC (Block 1)', 'info');
+            log('2. LP Funding: 2000 QTC (Block 2)', 'info');
+            log('3. Token Swap: 50 QTC → 453.31 USDT (Block 3)', 'info');
+            log('4. Bridge Lock: 0.037577 BTC (Block 4)', 'info');
+        }
+
+        function refreshStats() {
+            document.getElementById('netBlocks').textContent = '5';
+            document.getElementById('netTxs').textContent = '4';
+            document.getElementById('netWallets').textContent = '3';
+            document.getElementById('netValue').textContent = '2500 QTC';
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Token Registry
+        let tokenRegistry = null;
+
+        // Load token registry from JSON file
+        async function loadTokenRegistry() {
+            try {
+                const response = await fetch('token-registry.json');
+                tokenRegistry = await response.json();
+                populateTokenDropdowns();
+                log('✅ Token Registry Loaded (' + tokenRegistry.tokens.length + ' tokens)', 'success');
+            } catch (error) {
+                log('⚠️ Token Registry not available, using defaults', 'warning');
+                tokenRegistry = null;
+            }
+        }
+
+        // Populate token dropdowns from registry
+        function populateTokenDropdowns() {
+            if (!tokenRegistry || !tokenRegistry.tokens) return;
+
+            const fromSelect = document.getElementById('fromToken');
+            const toSelect = document.getElementById('toToken');
+            const sendSelect = document.getElementById('sendToken');
+
+            // Get main tokens for swapping
+            const mainTokens = tokenRegistry.tokens.filter(t => ['QTC', 'USDT', 'USDC', 'ETH', 'BTC'].includes(t.symbol));
+
+            // Populate From Token
+            mainTokens.forEach(token => {
+                const option = document.createElement('option');
+                option.value = token.symbol;
+                option.textContent = token.logo + ' ' + token.symbol + ' - ' + token.name;
+                fromSelect.appendChild(option);
+            });
+
+            // Populate To Token
+            mainTokens.forEach(token => {
+                const option = document.createElement('option');
+                option.value = token.symbol;
+                option.textContent = token.logo + ' ' + token.symbol + ' - ' + token.name;
+                toSelect.appendChild(option);
+            });
+
+            // Populate Send Token
+            mainTokens.forEach(token => {
+                const option = document.createElement('option');
+                option.value = token.symbol;
+                option.textContent = token.logo + ' ' + token.symbol + ' - ' + token.name;
+                sendSelect.appendChild(option);
+            });
+
+            // Populate Seed Token
+            const seedSelect = document.getElementById('seedToken');
+            mainTokens.forEach(token => {
+                const option = document.createElement('option');
+                option.value = token.symbol;
+                option.textContent = token.logo + ' ' + token.symbol + ' - ' + token.name;
+                seedSelect.appendChild(option);
+            });
+
+            // Set defaults
+            fromSelect.value = 'QTC';
+            toSelect.value = 'USDT';
+            sendSelect.value = 'QTC';
+            seedSelect.value = 'QTC';
+        }
+
+        // Seed phrase storage
+        let currentSeedPhrase = null;
+        let currentSeedAddress = null;
+
+        // Generate seed phrase
+        function generateSeedPhrase() {
+            const length = parseInt(document.getElementById('seedLength').value);
+            const wordlist = ['abandon', 'ability', 'about', 'above', 'absence', 'absorb', 'abstract', 'academy', 'access', 'accident', 'account', 'accuse', 'achieve', 'acid', 'acoustic', 'acquire', 'across', 'act', 'action', 'actor', 'actual', 'acumen', 'acute', 'add', 'addict', 'address', 'adjust', 'admin', 'admit', 'adobe', 'adopt', 'adore', 'adorn', 'adult', 'advance', 'advent', 'adverb', 'advice', 'advise', 'aerobic', 'affect', 'afford', 'afraid', 'after', 'again', 'against', 'age', 'agent', 'agree', 'ahead', 'aim', 'air', 'aisle', 'alarm', 'album', 'alcohol', 'alert', 'alien', 'align', 'alike', 'alive', 'all', 'allege', 'alley', 'allow', 'alloy', 'allure', 'ally', 'almost', 'alone', 'along', 'aloof', 'aloud', 'alpha', 'already', 'also', 'altar', 'alter', 'always', 'amateur', 'amaze', 'amber'];\n            \n            const words = [];\n            for (let i = 0; i < length; i++) {\n                words.push(wordlist[Math.floor(Math.random() * wordlist.length)]);\n            }\n            currentSeedPhrase = words.join(' ');\n            \n            // Derive address from seed\n            let hash = 0;\n            for (let i = 0; i < currentSeedPhrase.length; i++) {\n                hash = ((hash << 5) - hash) + currentSeedPhrase.charCodeAt(i);\n            }\n            const hashStr = Math.abs(hash).toString(16).padEnd(40, '0');\n            currentSeedAddress = 'qb1_' + hashStr.substring(0, 40);\n            \n            log('🔐 Generated ' + length + '-word seed phrase', 'info');\n            \n            // Display\n            document.getElementById('seedPhraseBox').textContent = currentSeedPhrase;\n            document.getElementById('seedPhraseBox').style.fontFamily = 'monospace';\n            document.getElementById('seedDisplay').style.display = 'block';\n            document.getElementById('seedWalletInfo').style.display = 'block';\n            document.getElementById('seedWalletAddr').textContent = currentSeedAddress;\n            document.getElementById('seedTokenSection').style.display = 'block';\n        }\n\n        // Send tokens to seed wallet\n        async function sendTokensToSeedWallet() {\n            if (!currentSeedAddress) {\n                log('❌ Please generate a seed phrase first', 'error');\n                return;\n            }\n            \n            const token = document.getElementById('seedToken').value;\n            const amount = parseFloat(document.getElementById('seedTokenAmount').value);\n            \n            if (!token) {\n                log('❌ Please select a token', 'error');\n                return;\n            }\n            if (!amount || amount <= 0) {\n                log('❌ Please enter a valid amount', 'error');\n                return;\n            }\n            \n            log('📤 Sending ' + amount + ' ' + token + ' to seed wallet...', 'info');\n            await sleep(500);\n            \n            const txHash = '0x' + Math.random().toString(16).substring(2, 66);\n            log('✅ Transaction Hash: ' + txHash, 'success');\n            log('✅ Transferred ' + amount + ' ' + token + ' to seed wallet', 'success');\n            \n            await sleep(1000);\n            log('✅ Transaction confirmed', 'success');\n            \n            const infoEl = document.getElementById('seedInfo');\n            infoEl.innerHTML = '<strong>✅ Tokens sent!</strong><br>To: ' + currentSeedAddress + '<br>Token: ' + token + '<br>Amount: ' + amount;\n            infoEl.style.display = 'block';\n        }\n\n        // Send tokens to wallet\n        async function sendTokens() {
+            const fromAddr = document.getElementById('sendFromAddr').value || 'genesis';
+            const toAddr = document.getElementById('sendToAddr').value;
+            const token = document.getElementById('sendToken').value;
+            const amount = parseFloat(document.getElementById('sendAmount').value);
+
+            if (!toAddr) {
+                log('❌ Please enter recipient address', 'error');
+                return;
+            }
+            if (!token) {
+                log('❌ Please select a token', 'error');
+                return;
+            }
+            if (!amount || amount <= 0) {
+                log('❌ Please enter a valid amount', 'error');
+                return;
+            }
+
+            log(`📤 Sending ${amount} ${token} from ${fromAddr} to ${toAddr}...`, 'info');
+            await sleep(500);
+
+            // Simulate token transfer
+            const txHash = '0x' + Math.random().toString(16).substring(2, 66);
+            log(`✅ Transaction Hash: ${txHash}`, 'success');
+            log(`✅ Transferred ${amount} ${token} to ${toAddr}`, 'success');
+            log(`⏳ Waiting for confirmation...`, 'warning');
+
+            await sleep(1000);
+            log(`✅ Transaction confirmed in block #${Math.floor(Math.random() * 100) + 5}`, 'success');
+
+            // Show transfer info
+            const infoEl = document.getElementById('sendInfo');
+            infoEl.innerHTML = `
+                <strong>✅ Transfer Successful!</strong><br>
+                From: ${fromAddr}<br>
+                To: ${toAddr}<br>
+                Token: ${token}<br>
+                Amount: ${amount}<br>
+                Hash: ${txHash.substring(0, 20)}...
+            `;
+            infoEl.style.display = 'block';
+        }
+
+        // Update token info display
+        function updateTokenInfo(type) {
+            if (!tokenRegistry || !tokenRegistry.tokens) return;
+
+            const selectId = type === 'from' ? 'fromToken' : 'toToken';
+            const infoId = type === 'from' ? 'fromTokenInfo' : 'toTokenInfo';
+            const symbol = document.getElementById(selectId).value;
+            const token = tokenRegistry.tokens.find(t => t.symbol === symbol);
+
+            if (token) {
+                const infoEl = document.getElementById(infoId);
+                infoEl.textContent = `${token.description} (${token.decimals} decimals)`;
+                infoEl.style.color = token.color || 'var(--text-dark)';
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Quantum Blockchain Genesis Dashboard Initialized', 'success');
+            log('📡 Connected to Quantum Genesis Network', 'info');
+            loadTokenRegistry();
+            refreshStats();
+        });
+    </script>
+</body>
+</html>

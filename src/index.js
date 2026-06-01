@@ -1,3 +1,5 @@
+require('dotenv').config();
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -6,6 +8,12 @@ const { QuantumTransaction, QuantumWallet } = require('./wallet/QuantumWallet');
 const { QuantumDeFiProtocol } = require('./defi/QuantumDeFi');
 const { BitcoinQuantumBridge } = require('./bitcoin/BitcoinBridge');
 const { QuantumConsensus } = require('./consensus/QuantumConsensus');
+const { XRPBridge } = require('./xrp/XRPBridge');
+const { ETHBridge } = require('./eth/ETHBridge');
+const { registerBTCRoutes } = require('./bitcoin/bitcoin-routes');
+const { registerXRPRoutes } = require('./xrp/xrp-routes');
+const { registerETHRoutes } = require('./eth/eth-routes');
+const { StablecoinBridge } = require('./defi/StablecoinBridge');
 
 /**
  * Quantum Blockchain Genesis - Main Application
@@ -22,9 +30,13 @@ class QuantumGenesisApp {
         this.consensus = new QuantumConsensus(this.blockchain);
         this.defiProtocol = new QuantumDeFiProtocol(this.blockchain);
         this.bitcoinBridge = new BitcoinQuantumBridge(this.blockchain);
+        this.xrpBridge = new XRPBridge();
+        this.ethBridge = new ETHBridge();
+        this.stablecoinBridge = new StablecoinBridge(this.blockchain);
         
         // Initialize wallets storage
         this.wallets = new Map();
+        this.workflowWallets = null;
         
         this.setupMiddleware();
         this.setupRoutes();
@@ -34,6 +46,7 @@ class QuantumGenesisApp {
     setupMiddleware() {
         this.app.use(cors());
         this.app.use(express.json());
+        this.app.use(express.static(path.join(__dirname, '../standalone')));
         this.app.use(express.static(path.join(__dirname, '../public')));
     }
 
@@ -47,6 +60,7 @@ class QuantumGenesisApp {
                 difficulty: this.blockchain.difficulty,
                 genesisAddress: this.blockchain.genesisAddress,
                 pendingTransactions: this.blockchain.pendingTransactions.length,
+                miningEconomics: this.blockchain.getMiningEconomics(),
                 isValid: shouldValidate ? this.blockchain.isChainValid() : undefined
             });
         });
@@ -103,36 +117,173 @@ class QuantumGenesisApp {
         // Transaction routes
         this.app.post('/api/transaction/create', (req, res) => {
             try {
-                const { fromAddress, toAddress, amount } = req.body;
+                const { fromAddress, toAddress, amount, feeMarket } = req.body;
                 
                 const wallet = this.wallets.get(fromAddress);
                 if (!wallet) {
                     return res.status(400).json({ error: 'Wallet not found' });
                 }
 
-                const transaction = wallet.createTransaction(toAddress, amount);
+                const transaction = wallet.createTransaction(
+                    toAddress,
+                    amount,
+                    feeMarket ? { feeMarket } : {}
+                );
                 this.blockchain.addTransaction(transaction);
                 
                 res.json({
                     success: true,
                     transactionHash: transaction.txHash,
-                    message: 'Transaction added to pending pool'
+                    message: 'Transaction added to pending pool',
+                    miningEconomics: this.blockchain.getMiningEconomics()
                 });
             } catch (error) {
                 res.status(500).json({ error: error.message });
             }
         });
 
-        this.app.post('/api/blockchain/mine', (req, res) => {
+        this.app.post('/api/blockchain/mine', async (req, res) => {
             try {
                 const { minerAddress } = req.body;
                 
-                this.blockchain.minePendingTransactions(minerAddress);
+                await this.blockchain.minePendingTransactions(minerAddress, this.bitcoinBridge);
                 
                 res.json({
                     success: true,
                     message: 'Block mined successfully',
                     blockCount: this.blockchain.chain.length
+                });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/blockchain/workflow/bootstrap', async (req, res) => {
+            try {
+                const { mainWalletAddress } = req.body || {};
+                const wallets = this.bootstrapWorkflowWallets();
+                if (mainWalletAddress) {
+                    await this.setWorkflowMainWallet({ address: mainWalletAddress, fund: false });
+                }
+                const participants = this.getWorkflowParticipants();
+                res.json({
+                    success: true,
+                    participants,
+                    balances: {
+                        sender: this.blockchain.getBalance(wallets.sender.address),
+                        recipient: this.blockchain.getBalance(wallets.recipient.address),
+                        miner: this.blockchain.getBalance(wallets.miner.address)
+                    },
+                    miningEconomics: this.blockchain.getMiningEconomics(),
+                    message: 'Workflow wallets are funded and ready'
+                });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/blockchain/workflow/set-main-wallet', async (req, res) => {
+            try {
+                const {
+                    address = null,
+                    createNew = false,
+                    fund = true
+                } = req.body || {};
+
+                const mainWallet = await this.setWorkflowMainWallet({
+                    address,
+                    createNew,
+                    fund
+                });
+
+                res.json({
+                    success: true,
+                    mainWallet,
+                    participants: this.getWorkflowParticipants(),
+                    miningEconomics: this.blockchain.getMiningEconomics(),
+                    message: createNew
+                        ? 'Created and selected a new main wallet'
+                        : 'Main wallet updated successfully'
+                });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/blockchain/simulate-burst', async (req, res) => {
+            try {
+                const {
+                    transactionCount = 20,
+                    amount = 10,
+                    autoMine = true
+                } = req.body || {};
+
+                const wallets = this.bootstrapWorkflowWallets();
+                const participants = this.getWorkflowParticipants();
+                const beforeEconomics = this.blockchain.getMiningEconomics();
+                const acceptedTransactions = [];
+                const rejectedTransactions = [];
+
+                for (let index = 0; index < transactionCount; index++) {
+                    try {
+                        const transaction = wallets.sender.createTransaction(
+                            wallets.recipient.address,
+                            amount,
+                            {
+                                feeMarket: {
+                                    maxFeeRate: 1 + (index * 0.01),
+                                    priorityFeeRate: 0.02 + (index * 0.001)
+                                }
+                            }
+                        );
+
+                        this.blockchain.addTransaction(transaction);
+                        acceptedTransactions.push({
+                            txHash: transaction.txHash,
+                            amount,
+                            maxFeeRate: 1 + (index * 0.01),
+                            priorityFeeRate: 0.02 + (index * 0.001)
+                        });
+                    } catch (error) {
+                        rejectedTransactions.push({
+                            index,
+                            reason: error.message
+                        });
+                    }
+                }
+
+                const competition = this.blockchain.simulateMinerCompetition([
+                    { address: wallets.miner.address, hashPower: 8, efficiency: 1, operatingCost: 8 },
+                    { address: 'qb1competitorA', hashPower: 5, efficiency: 0.98, operatingCost: 6 },
+                    { address: 'qb1competitorB', hashPower: 3, efficiency: 0.95, operatingCost: 4 }
+                ]);
+
+                let minedBlock = null;
+                if (autoMine) {
+                    await this.blockchain.minePendingTransactions(wallets.miner.address, this.bitcoinBridge);
+                    const latest = this.blockchain.getLatestBlock();
+                    minedBlock = {
+                        index: latest.index,
+                        hash: latest.hash,
+                        transactions: latest.data.transactions.length
+                    };
+                }
+
+                res.json({
+                    success: true,
+                    participants,
+                    requestedTransactions: transactionCount,
+                    acceptedTransactions: acceptedTransactions.length,
+                    rejectedTransactions,
+                    beforeEconomics,
+                    afterEconomics: this.blockchain.getMiningEconomics(),
+                    competition,
+                    minedBlock,
+                    balances: {
+                        sender: this.blockchain.getBalance(wallets.sender.address),
+                        recipient: this.blockchain.getBalance(wallets.recipient.address),
+                        miner: this.blockchain.getBalance(wallets.miner.address)
+                    }
                 });
             } catch (error) {
                 res.status(500).json({ error: error.message });
@@ -163,6 +314,32 @@ class QuantumGenesisApp {
                 );
                 
                 res.json({ success: true, ...result });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/eth/swap-qtc-usdt', (req, res) => {
+            try {
+                const { trader, qtcAmount, minAmountOut = 0 } = req.body;
+                const poolEntry = Array.from(this.defiProtocol.liquidityPools.values()).find(pool =>
+                    (pool.tokenA === 'QTC' && pool.tokenB === 'USDT') ||
+                    (pool.tokenA === 'USDT' && pool.tokenB === 'QTC')
+                );
+
+                if (!poolEntry) {
+                    throw new Error('QTC/USDT liquidity pool not found');
+                }
+
+                const result = this.defiProtocol.swap(
+                    poolEntry.id,
+                    'QTC',
+                    qtcAmount,
+                    minAmountOut,
+                    trader
+                );
+
+                res.json({ success: true, poolId: poolEntry.id, ...result });
             } catch (error) {
                 res.status(500).json({ error: error.message });
             }
@@ -202,8 +379,81 @@ class QuantumGenesisApp {
             }
         });
 
+        this.app.post('/api/bridge/convert-qtc-btc', (req, res) => {
+            try {
+                const { quantumSender, amount, bitcoinRecipient } = req.body;
+                
+                this.bitcoinBridge.burnQuantumAndUnlock(quantumSender, amount, bitcoinRecipient)
+                    .then(result => res.json({ success: true, ...result }))
+                    .catch(error => res.status(500).json({ error: error.message }));
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/bridge/swap-orth-btc', async (req, res) => {
+            try {
+                const { fromAddress, amount, bitcoinRecipient } = req.body;
+                if (!amount || !bitcoinRecipient) {
+                    throw new Error('Missing ORTH amount or Bitcoin recipient');
+                }
+
+                // Demo conversion rate: 1 ORTH = 0.0004 BTC
+                const conversionRate = 0.0004;
+                const feeRate = 0.001; // 0.1%
+                const grossBtc = amount * conversionRate;
+                const fee = grossBtc * feeRate;
+                const btcAmount = parseFloat((grossBtc - fee).toFixed(8));
+
+                const txId = await this.bitcoinBridge.createBitcoinTransaction(bitcoinRecipient, btcAmount);
+
+                res.json({
+                    success: true,
+                    fromAddress: fromAddress || 'unknown',
+                    token: 'ORTH',
+                    amount,
+                    bitcoinRecipient,
+                    conversionRate,
+                    fee,
+                    btcAmount,
+                    txId
+                });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/bridge/burn-quantum-uswd', async (req, res) => {
+            try {
+                const { quantumSender, amountOut, stablecoinRecipient } = req.body;
+                const result = await this.stablecoinBridge.burnQuantumToMintStablecoin(
+                    quantumSender,
+                    stablecoinRecipient,
+                    amountOut,
+                    'USWD'
+                );
+                res.json({ success: true, ...result });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.get('/api/bridge/uswd/balance/:address', (req, res) => {
+            try {
+                const balance = this.stablecoinBridge.getStablecoinBalance(req.params.address, 'USWD');
+                res.json({ address: req.params.address, balance, token: 'USWD' });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
         this.app.get('/api/bridge/stats', (req, res) => {
-            res.json(this.bitcoinBridge.getBridgeStats());
+            res.json({
+                bitcoin: this.bitcoinBridge.getBridgeStats(),
+                stablecoin: {
+                    totalStablecoinMinted: this.stablecoinBridge.totalStablecoinMinted
+                }
+            });
         });
 
         // Consensus routes
@@ -227,6 +477,15 @@ class QuantumGenesisApp {
             }
         });
 
+        // Register BTC bridge API routes
+        registerBTCRoutes(this.app, this.bitcoinBridge);
+
+        // Register XRP bridge API routes
+        registerXRPRoutes(this.app, this.xrpBridge);
+
+        // Register ETH bridge API routes
+        registerETHRoutes(this.app, this.ethBridge);
+
         // Health check
         this.app.get('/api/health', (req, res) => {
             res.json({
@@ -241,15 +500,29 @@ class QuantumGenesisApp {
                     validators: this.consensus.validators.size
                 },
                 bridge: {
-                    totalLocked: this.bitcoinBridge.getBridgeStats().totalLocked,
-                    totalMinted: this.bitcoinBridge.getBridgeStats().totalMinted
+                    bitcoin: {
+                        totalLocked: this.bitcoinBridge.getBridgeStats().totalLocked,
+                        totalMinted: this.bitcoinBridge.getBridgeStats().totalMinted
+                    },
+                    stablecoin: {
+                        totalStablecoinMinted: this.stablecoinBridge.totalStablecoinMinted
+                    }
                 }
             });
         });
 
         // Serve frontend
         this.app.get('*', (req, res) => {
-            res.sendFile(path.join(__dirname, '../public/index.html'));
+            const standaloneIndex = path.join(__dirname, '../standalone/index.html');
+            const publicIndex = path.join(__dirname, '../public/index.html');
+
+            if (fs.existsSync(standaloneIndex)) {
+                res.sendFile(standaloneIndex);
+            } else if (fs.existsSync(publicIndex)) {
+                res.sendFile(publicIndex);
+            } else {
+                res.status(404).send('Frontend not found');
+            }
         });
     }
 
@@ -308,6 +581,70 @@ class QuantumGenesisApp {
         return wallet;
     }
 
+    bootstrapWorkflowWallets() {
+        if (!this.workflowWallets || typeof this.workflowWallets.sender?.createTransaction !== 'function') {
+            const sender = this.createGenesisWallet();
+            const recipient = this.createGenesisWallet();
+            const miner = this.createGenesisWallet();
+
+            this.workflowWallets = {
+                sender,
+                recipient,
+                miner
+            };
+
+            // Note: minePendingTransactions is now async, called without await in sync context
+            this.blockchain.minePendingTransactions(sender.address, this.bitcoinBridge).catch(e => console.warn('Mining failed:', e));
+            this.blockchain.minePendingTransactions(sender.address, this.bitcoinBridge).catch(e => console.warn('Mining failed:', e));
+        }
+
+        return this.workflowWallets;
+    }
+
+    getWorkflowParticipants() {
+        const wallets = this.bootstrapWorkflowWallets();
+
+        return {
+            sender: {
+                address: wallets.sender.address,
+                publicKey: wallets.sender.publicKey
+            },
+            recipient: {
+                address: wallets.recipient.address,
+                publicKey: wallets.recipient.publicKey
+            },
+            miner: {
+                address: wallets.miner.address,
+                publicKey: wallets.miner.publicKey
+            }
+        };
+    }
+
+    async setWorkflowMainWallet({ address = null, createNew = false, fund = true } = {}) {
+        const wallets = this.bootstrapWorkflowWallets();
+        let mainWallet = null;
+
+        if (createNew || !address) {
+            mainWallet = this.createGenesisWallet();
+            if (fund) {
+                await this.blockchain.minePendingTransactions(mainWallet.address, this.bitcoinBridge);
+            }
+        } else {
+            mainWallet = this.wallets.get(address);
+            if (!mainWallet) {
+                throw new Error('Main wallet address not found');
+            }
+        }
+
+        wallets.sender = mainWallet;
+
+        return {
+            address: mainWallet.address,
+            publicKey: mainWallet.publicKey,
+            balance: this.blockchain.getBalance(mainWallet.address)
+        };
+    }
+
     async performDemoOperations() {
         console.log('\n🎪 Running demo operations...');
         
@@ -320,8 +657,8 @@ class QuantumGenesisApp {
             console.log(`👤 Demo wallet 2: ${wallet2.address}`);
             
             // Mine some blocks to give wallets funds
-            this.blockchain.minePendingTransactions(wallet1.address);
-            this.blockchain.minePendingTransactions(wallet2.address);
+            await this.blockchain.minePendingTransactions(wallet1.address, this.bitcoinBridge);
+            await this.blockchain.minePendingTransactions(wallet2.address, this.bitcoinBridge);
             
             console.log(`💰 Wallet 1 balance: ${this.blockchain.getBalance(wallet1.address)}`);
             console.log(`💰 Wallet 2 balance: ${this.blockchain.getBalance(wallet2.address)}`);
@@ -331,7 +668,7 @@ class QuantumGenesisApp {
             this.blockchain.addTransaction(transaction);
             
             // Mine the transaction
-            this.blockchain.minePendingTransactions(wallet1.address);
+            await this.blockchain.minePendingTransactions(wallet1.address, this.bitcoinBridge);
             
             console.log(`✅ Transaction completed`);
             console.log(`💰 Wallet 1 balance: ${this.blockchain.getBalance(wallet1.address)}`);

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web3 QR Wallet Connector - Quantum Genesis</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #667eea;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: monospace;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #qrContainer {
+            text-align: center;
+            margin: 20px 0;
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .wallet-info {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            word-break: break-all;
+        }
+
+        .wallet-info strong {
+            color: #667eea;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .status.pending {
+            background: #ff9800;
+            color: white;
+        }
+
+        .connection-history {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: #f5f5f5;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            border-left: 3px solid #667eea;
+        }
+
+        .connection-status {
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .connection-status.active {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #4caf50;
+        }
+
+        .connection-status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f44336;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .secondary-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .secondary-btn:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: #333;
+            padding: 10px 20px;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .copy-btn {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Web3 QR Wallet Connector</h1>
+            <p>Quantum-Resistant Blockchain Integration</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Create Wallet Section -->
+            <div class="card">
+                <h2>📱 Create Wallet</h2>
+                
+                <div class="form-group">
+                    <label>Wallet Type</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <button class="wallet-type-btn" data-type="new" style="background: #667eea;">New Wallet</button>
+                        <button class="wallet-type-btn" data-type="import">Import</button>
+                    </div>
+                </div>
+
+                <div id="walletCreationSection">
+                    <div class="form-group">
+                        <label>Wallet Name (Optional)</label>
+                        <input type="text" id="walletName" placeholder="My Quantum Wallet">
+                    </div>
+
+                    <button onclick="createNewWallet()">Generate Wallet</button>
+                </div>
+
+                <div id="walletImportSection" style="display: none;">
+                    <div class="form-group">
+                        <label>Seed Phrase or Private Key</label>
+                        <textarea id="seedPhrase" placeholder="Enter your 12/24 word seed phrase or private key" rows="4"></textarea>
+                    </div>
+
+                    <button onclick="importWallet()">Import Wallet</button>
+                </div>
+
+                <div id="walletDisplay" style="display: none; margin-top: 20px;">
+                    <h3 style="margin-bottom: 10px; color: #667eea;">✅ Wallet Created</h3>
+                    <div class="wallet-info">
+                        <strong>Address:</strong><br>
+                        <span id="displayAddress">-</span>
+                        <button class="copy-btn" onclick="copyToClipboard('displayAddress')">Copy</button>
+                    </div>
+                    <div class="wallet-info">
+                        <strong>Balance:</strong><br>
+                        <span id="displayBalance">-</span> QTC
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Code Display Section -->
+            <div class="card">
+                <h2>🎫 QR Code</h2>
+                <div id="qrContainer">
+                    <p style="color: #999;">Create a wallet to generate QR code</p>
+                </div>
+                <div style="text-align: center;">
+                    <button id="downloadQrBtn" onclick="downloadQR()" style="display: none;">⬇️ Download QR Code</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Connection & Status Section -->
+        <div class="card">
+            <h2>🔗 Connection Management</h2>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab(event, 'connection-tab')">Connect Wallet</button>
+                <button class="tab-btn" onclick="switchTab(event, 'transactions-tab')">Send Transaction</button>
+                <button class="tab-btn" onclick="switchTab(event, 'history-tab')">Connection History</button>
+            </div>
+
+            <!-- Connect Wallet Tab -->
+            <div id="connection-tab" class="tab-content active">
+                <div class="form-group">
+                    <label>Recipient Address</label>
+                    <input type="text" id="recipientAddress" placeholder="qb1...">
+                </div>
+
+                <div id="connectionStatus" class="connection-status inactive">
+                    ❌ Not Connected
+                </div>
+
+                <button onclick="connectWallet()">🔗 Connect Wallet</button>
+                <button class="secondary-btn" onclick="disconnectWallet()" style="margin-left: 10px;">🔓 Disconnect</button>
+            </div>
+
+            <!-- Transaction Tab -->
+            <div id="transactions-tab" class="tab-content">
+                <div class="form-group">
+                    <label>Recipient Address</label>
+                    <input type="text" id="txRecipient" placeholder="qb1...">
+                </div>
+
+                <div class="form-group">
+                    <label>Amount (QTC)</label>
+                    <input type="number" id="txAmount" placeholder="100" min="0" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>Transaction Data (Optional)</label>
+                    <textarea id="txData" placeholder='{"type": "payment"}' rows="3"></textarea>
+                </div>
+
+                <button onclick="sendTransaction()">📤 Send Transaction</button>
+            </div>
+
+            <!-- History Tab -->
+            <div id="history-tab" class="tab-content">
+                <div class="connection-history" id="connectionHistory">
+                    <p style="text-align: center; color: #999;">No connections yet</p>
+                </div>
+                <button class="secondary-btn" onclick="clearHistory()" style="width: 100%; margin-top: 15px;">Clear History</button>
+            </div>
+        </div>
+
+        <!-- Network Status Section -->
+        <div class="card" style="margin-top: 30px;">
+            <h2>🌐 Network Status</h2>
+            <div class="main-grid" style="grid-template-columns: repeat(4, 1fr); gap: 15px;">
+                <div>
+                    <strong style="color: #667eea;">Network</strong>
+                    <p id="networkStatus">Quantum Genesis</p>
+                </div>
+                <div>
+                    <strong style="color: #667eea;">Chain ID</strong>
+                    <p id="chainId">1 (Genesis)</p>
+                </div>
+                <div>
+                    <strong style="color: #667eea;">Connected Wallets</strong>
+                    <p id="connectedCount">0</p>
+                </div>
+                <div>
+                    <strong style="color: #667eea;">Total Transactions</strong>
+                    <p id="txCount">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="web3-qr-wallet.js"></script>
+</body>
+</html>

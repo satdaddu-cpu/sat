@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const bip39 = require('bip39');
 
 /**
  * Quantum-resistant transaction system for DeFi operations
@@ -76,12 +77,84 @@ class QuantumTransaction extends EventEmitter {
 }
 
 class QuantumWallet {
-    constructor(privateKey = null) {
-        this.privateKey = privateKey || crypto.randomBytes(32).toString('hex');
+    constructor(privateKey = null, seedPhrase = null) {
+        if (seedPhrase) {
+            // Recover wallet from seed phrase
+            this.seedPhrase = seedPhrase;
+            this.privateKey = this.derivePrivateKeyFromSeed(seedPhrase);
+        } else if (privateKey) {
+            // Use provided private key
+            this.privateKey = privateKey;
+            this.seedPhrase = null;
+        } else {
+            // Generate new random wallet with seed phrase
+            this.seedPhrase = bip39.generateMnemonic(256); // 24-word phrase
+            this.privateKey = this.derivePrivateKeyFromSeed(this.seedPhrase);
+        }
+        
         this.publicKey = this.generatePublicKey();
         this.address = this.generateAddress();
         this.balance = 0;
         this.transactions = [];
+    }
+
+    /**
+     * Derive private key from BIP-39 seed phrase
+     */
+    derivePrivateKeyFromSeed(seedPhrase) {
+        // Validate seed phrase
+        if (!bip39.validateMnemonic(seedPhrase)) {
+            throw new Error('Invalid seed phrase');
+        }
+        
+        // Convert mnemonic to seed (binary)
+        const seed = bip39.mnemonicToSeedSync(seedPhrase);
+        
+        // Derive private key from seed (first 32 bytes for quantum wallet)
+        // This follows a simplified HD wallet derivation pattern
+        const derivedKey = crypto.createHash('sha256')
+            .update(Buffer.concat([seed, Buffer.from('quantum-blockchain-path')]))
+            .digest('hex');
+        
+        return derivedKey;
+    }
+
+    /**
+     * Generate a new seed phrase
+     */
+    static generateNewSeedPhrase(wordCount = 24) {
+        const bits = wordCount === 12 ? 128 : 256;
+        return bip39.generateMnemonic(bits);
+    }
+
+    /**
+     * Create wallet from existing seed phrase
+     */
+    static fromSeedPhrase(seedPhrase) {
+        if (!bip39.validateMnemonic(seedPhrase)) {
+            throw new Error('Invalid seed phrase');
+        }
+        return new QuantumWallet(null, seedPhrase);
+    }
+
+    /**
+     * Get the seed phrase for backup
+     */
+    getSeedPhrase() {
+        return this.seedPhrase;
+    }
+
+    /**
+     * Export wallet info with seed phrase for backup
+     */
+    exportForBackup() {
+        return {
+            seedPhrase: this.seedPhrase,
+            address: this.address,
+            privateKey: this.privateKey,
+            publicKey: this.publicKey,
+            createdAt: new Date().toISOString()
+        };
     }
 
     generatePublicKey() {
@@ -97,6 +170,57 @@ class QuantumWallet {
             .digest('hex');
         
         return 'qb1' + hash.substring(0, 39); // quantum blockchain address prefix
+    }
+
+    /**
+     * Generate Ethereum-compatible address (checksummed hex)
+     */
+    generateEthereumAddress() {
+        // Use SHA3-256 for address generation (similar to Ethereum's Keccak-256)
+        const pubKeyHash = crypto.createHash('sha3-256')
+            .update(this.publicKey)
+            .digest('hex');
+        
+        // Take last 40 hex chars for 20-byte address
+        const address = '0x' + pubKeyHash.slice(-40);
+        
+        // EIP-55 checksum encoding
+        return this.toChecksumAddress(address);
+    }
+
+    /**
+     * Convert address to EIP-55 checksum format
+     */
+    toChecksumAddress(address) {
+        address = address.toLowerCase().replace('0x', '');
+        const hash = crypto.createHash('sha256')
+            .update(address)
+            .digest('hex');
+        
+        let checksummed = '0x';
+        for (let i = 0; i < address.length; i++) {
+            const char = address[i];
+            const hashChar = hash[i];
+            if (!isNaN(char)) {
+                checksummed += char;
+            } else {
+                checksummed += parseInt(hashChar, 16) >= 8
+                    ? char.toUpperCase()
+                    : char;
+            }
+        }
+        return checksummed;
+    }
+
+    /**
+     * Get all address formats
+     */
+    getAllAddresses() {
+        return {
+            quantum: this.address,           // qb1...
+            ethereum: this.generateEthereumAddress(),  // 0x...
+            publicKey: this.publicKey
+        };
     }
 
     signTransaction(transaction) {

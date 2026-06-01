@@ -291,4 +291,50 @@ describe('Performance Optimizations', () => {
       app.blockchain.isChainValid = originalIsChainValid;
     });
   });
+
+  describe('Fee Market Burst Load', () => {
+    test('should defer low-fee transactions when burst exceeds block capacity', () => {
+      app.blockchain.pendingTransactions = [];
+
+      const totalTransactions = app.blockchain.maxTransactionsPerBlock * 4;
+
+      for (let i = 0; i < totalTransactions; i++) {
+        const sender = new QuantumWallet();
+        const recipient = new QuantumWallet();
+        const transaction = sender.createTransaction(recipient.address, 10, {
+          feeMarket: {
+            maxFeeRate: 1 + (i * 0.01),
+            priorityFeeRate: 0.02 + (i * 0.001)
+          }
+        });
+
+        app.blockchain.addTransaction(transaction);
+      }
+
+      const queuedBeforeMine = [...app.blockchain.pendingTransactions];
+      const expectedSelected = app.blockchain.selectTransactionsForBlock();
+      const miner = new QuantumWallet();
+
+      app.blockchain.minePendingTransactions(miner.address);
+
+      const minedTransactions = app.blockchain.getLatestBlock().data.transactions
+        .filter((tx) => tx.fromAddress !== null);
+
+      expect(minedTransactions).toHaveLength(app.blockchain.maxTransactionsPerBlock);
+      expect(app.blockchain.pendingTransactions).toHaveLength(totalTransactions - app.blockchain.maxTransactionsPerBlock);
+
+      const expectedHashSet = new Set(expectedSelected.map((tx) => tx.txHash));
+      minedTransactions.forEach((tx) => {
+        expect(expectedHashSet.has(tx.txHash)).toBe(true);
+      });
+
+      const remainingHashSet = new Set(app.blockchain.pendingTransactions.map((tx) => tx.txHash));
+      queuedBeforeMine.forEach((tx) => {
+        const wasSelected = expectedHashSet.has(tx.txHash);
+        const isRemaining = remainingHashSet.has(tx.txHash);
+
+        expect(wasSelected ? !isRemaining : isRemaining).toBe(true);
+      });
+    });
+  });
 });

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Wallet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 380px;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f766e 0%, #1e293b 100%);
+      color: #fff;
+      padding: 0;
+    }
+    .container { padding: 1rem; }
+    .header {
+      background: rgba(0,0,0,0.3);
+      padding: 0.75rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+    .header h2 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+    .header p { font-size: 0.85rem; opacity: 0.8; }
+    .section {
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .section-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; opacity: 0.9; }
+    .balance {
+      background: rgba(15, 118, 110, 0.3);
+      padding: 0.75rem;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 0.5rem;
+    }
+    .balance-label { font-size: 0.8rem; opacity: 0.8; }
+    .balance-amount { font-size: 1.3rem; font-weight: 700; }
+    .address-box {
+      background: rgba(0,0,0,0.3);
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      word-break: break-all;
+      font-family: monospace;
+      margin-bottom: 0.5rem;
+    }
+    .field { margin-bottom: 0.75rem; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 0.25rem; opacity: 0.9; }
+    input {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.3);
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    input::placeholder { color: rgba(255,255,255,0.5); }
+    .row { display: flex; gap: 0.5rem; }
+    .row input { flex: 1; }
+    button {
+      width: 100%;
+      padding: 0.6rem;
+      border: 0;
+      border-radius: 6px;
+      background: #0f766e;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    button:hover { background: #14b8a6; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .secondary-btn {
+      background: rgba(255,255,255,0.2);
+      margin-top: 0.5rem;
+    }
+    .status {
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+    .status.ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .status.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .status.loading { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>⛓️ Quantum Wallet</h2>
+      <p id="status-header">Connecting...</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Your Address</div>
+      <div class="address-box" id="address">Loading...</div>
+      <button class="secondary-btn" id="copy-addr">Copy Address</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Balance</div>
+      <div class="balance">
+        <div class="balance-label">Your Balance</div>
+        <div class="balance-amount" id="balance">-- Q</div>
+      </div>
+      <button class="secondary-btn" id="refresh-balance">Refresh Balance</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Send Transaction</div>
+      <div class="field">
+        <label>Recipient Address</label>
+        <input id="to-address" placeholder="qb1...">
+      </div>
+      <div class="field">
+        <label>Amount (Q)</label>
+        <input id="amount" type="number" placeholder="10" step="0.01" min="0">
+      </div>
+      <button id="send-btn">Send</button>
+      <div id="tx-status"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Quick Actions</div>
+      <button class="secondary-btn" id="open-app">Open Full App</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

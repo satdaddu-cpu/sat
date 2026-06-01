@@ -107,6 +107,46 @@
             font-size: 0.9rem;
         }
 
+        .market-panel {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            margin: 0 0 20px 0;
+            padding: 18px;
+        }
+
+        .market-title {
+            color: #4b5ce0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+        }
+
+        .market-item {
+            background: #f4f6ff;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .market-item .k {
+            font-size: 0.78rem;
+            color: #5f6584;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .market-item .v {
+            font-weight: 700;
+            color: #1e2242;
+        }
+
         .form-group {
             margin-bottom: 20px;
         }
@@ -277,6 +317,36 @@
             </div>
         </div>
 
+        <div class="market-panel">
+            <div class="market-title">Live Mining Market</div>
+            <div class="market-grid">
+                <div class="market-item">
+                    <div class="k">Required Fee Rate</div>
+                    <div class="v" id="requiredFeeRate">-</div>
+                </div>
+                <div class="market-item">
+                    <div class="k">Congestion Multiplier</div>
+                    <div class="v" id="congestionMultiplier">-</div>
+                </div>
+                <div class="market-item">
+                    <div class="k">Selected Tx</div>
+                    <div class="v" id="selectedTx">-</div>
+                </div>
+                <div class="market-item">
+                    <div class="k">Deferred Tx</div>
+                    <div class="v" id="deferredTx">-</div>
+                </div>
+                <div class="market-item">
+                    <div class="k">Projected Fee Revenue</div>
+                    <div class="v" id="projectedFees">-</div>
+                </div>
+                <div class="market-item">
+                    <div class="k">Projected Total Reward</div>
+                    <div class="v" id="projectedTotal">-</div>
+                </div>
+            </div>
+        </div>
+
         <div class="tabs">
             <button class="tab active" onclick="showTab('wallet')">🔐 Wallet</button>
             <button class="tab" onclick="showTab('defi')">🏦 DeFi</button>
@@ -316,6 +386,14 @@
                         <label>Amount:</label>
                         <input type="number" id="amount" placeholder="Amount to send" step="0.01">
                     </div>
+                    <div class="form-group">
+                        <label>Max Fee Rate (optional):</label>
+                        <input type="number" id="maxFeeRate" placeholder="e.g. 0.03" step="0.0001" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Priority Fee Rate (optional):</label>
+                        <input type="number" id="priorityFeeRate" placeholder="e.g. 0.005" step="0.0001" min="0">
+                    </div>
                     <button class="btn" onclick="sendTransaction()">Send Transaction</button>
                     <div id="transactionOutput" class="output" style="display: none;"></div>
                 </div>
@@ -328,6 +406,30 @@
                     </div>
                     <button class="btn" onclick="mineBlock()">Mine Pending Transactions</button>
                     <div id="miningOutput" class="output" style="display: none;"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Workflow Assistant</h3>
+                    <div class="form-group">
+                        <label>Burst Transaction Count:</label>
+                        <input type="number" id="burstTxCount" value="20" min="6" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Transaction Amount:</label>
+                        <input type="number" id="burstAmount" value="10" min="0.1" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Main Wallet Address (optional):</label>
+                        <input type="text" id="mainWalletAddress" placeholder="Use existing wallet as sender">
+                    </div>
+                    <button class="btn" onclick="setupWorkflowDemo()">1) Setup Demo Wallet Flow</button>
+                    <div style="height: 10px;"></div>
+                    <button class="btn" onclick="changeMainWallet(false)">2) Set Existing Main Wallet</button>
+                    <div style="height: 10px;"></div>
+                    <button class="btn" onclick="changeMainWallet(true)">3) Create New Main Wallet</button>
+                    <div style="height: 10px;"></div>
+                    <button class="btn" onclick="runBurstSimulation()">4) Run One-Click Burst Simulation</button>
+                    <div id="workflowOutput" class="output" style="display: none;"></div>
                 </div>
             </div>
         </div>
@@ -580,6 +682,8 @@
             const fromAddress = document.getElementById('fromAddress').value;
             const toAddress = document.getElementById('toAddress').value;
             const amount = parseFloat(document.getElementById('amount').value);
+            const maxFeeRate = parseFloat(document.getElementById('maxFeeRate').value);
+            const priorityFeeRate = parseFloat(document.getElementById('priorityFeeRate').value);
 
             if (!fromAddress || !toAddress || !amount) {
                 showOutput('transactionOutput', 'Please fill in all fields', true);
@@ -588,17 +692,35 @@
 
             showLoading('transactionOutput');
             try {
-                const result = await apiCall('/transaction/create', 'POST', {
+                const payload = {
                     fromAddress,
                     toAddress,
                     amount
+                };
+
+                if (!Number.isNaN(maxFeeRate) || !Number.isNaN(priorityFeeRate)) {
+                    payload.feeMarket = {};
+                    if (!Number.isNaN(maxFeeRate)) {
+                        payload.feeMarket.maxFeeRate = maxFeeRate;
+                    }
+                    if (!Number.isNaN(priorityFeeRate)) {
+                        payload.feeMarket.priorityFeeRate = priorityFeeRate;
+                    }
+                }
+
+                const result = await apiCall('/transaction/create', 'POST', {
+                    ...payload
                 });
                 
                 showOutput('transactionOutput', 
                     `Transaction Created!\n\n` +
                     `Hash: ${result.transactionHash}\n` +
-                    `Status: ${result.message}`
+                    `Status: ${result.message}\n` +
+                    `Required Fee Rate: ${result.miningEconomics.requiredFeeRate.toFixed(4)}\n` +
+                    `Deferred Tx: ${result.miningEconomics.deferredTransactionCount}`
                 );
+
+                loadStats();
             } catch (error) {
                 showOutput('transactionOutput', `Error: ${error.message}`, true);
             }
@@ -624,6 +746,123 @@
                 loadStats();
             } catch (error) {
                 showOutput('miningOutput', `Error: ${error.message}`, true);
+            }
+        }
+
+        async function setupWorkflowDemo() {
+            showLoading('workflowOutput');
+            try {
+                const mainWalletAddress = document.getElementById('mainWalletAddress').value.trim();
+                const payload = mainWalletAddress ? { mainWalletAddress } : {};
+                const result = await apiCall('/blockchain/workflow/bootstrap', 'POST', payload);
+                const sender = result.participants.sender.address;
+                const recipient = result.participants.recipient.address;
+                const miner = result.participants.miner.address;
+
+                document.getElementById('fromAddress').value = sender;
+                document.getElementById('toAddress').value = recipient;
+                document.getElementById('minerAddress').value = miner;
+                document.getElementById('balanceAddress').value = sender;
+
+                showOutput(
+                    'workflowOutput',
+                    `Workflow Ready\n\n` +
+                    `Sender: ${sender}\n` +
+                    `Recipient: ${recipient}\n` +
+                    `Miner: ${miner}\n\n` +
+                    `Sender Balance: ${result.balances.sender.toFixed(4)}\n` +
+                    `Recipient Balance: ${result.balances.recipient.toFixed(4)}\n` +
+                    `Miner Balance: ${result.balances.miner.toFixed(4)}\n\n` +
+                    `Next: change main wallet if needed, then run burst simulation`
+                );
+
+                loadStats();
+            } catch (error) {
+                showOutput('workflowOutput', `Error: ${error.message}`, true);
+            }
+        }
+
+        async function changeMainWallet(createNew) {
+            const mainWalletAddress = document.getElementById('mainWalletAddress').value.trim();
+            if (!createNew && !mainWalletAddress) {
+                showOutput('workflowOutput', 'Enter a main wallet address or choose "Create New Main Wallet"', true);
+                return;
+            }
+
+            showLoading('workflowOutput');
+            try {
+                const result = await apiCall('/blockchain/workflow/set-main-wallet', 'POST', {
+                    address: mainWalletAddress || null,
+                    createNew,
+                    fund: true
+                });
+
+                const sender = result.participants.sender.address;
+                const recipient = result.participants.recipient.address;
+                const miner = result.participants.miner.address;
+
+                document.getElementById('fromAddress').value = sender;
+                document.getElementById('toAddress').value = recipient;
+                document.getElementById('minerAddress').value = miner;
+                document.getElementById('balanceAddress').value = sender;
+                document.getElementById('mainWalletAddress').value = sender;
+
+                showOutput(
+                    'workflowOutput',
+                    `Main Wallet Updated\n\n` +
+                    `Sender (Main): ${sender}\n` +
+                    `Recipient: ${recipient}\n` +
+                    `Miner: ${miner}\n` +
+                    `Main Wallet Balance: ${result.mainWallet.balance.toFixed(4)}\n\n` +
+                    `${result.message}`
+                );
+
+                loadStats();
+            } catch (error) {
+                showOutput('workflowOutput', `Error: ${error.message}`, true);
+            }
+        }
+
+        async function runBurstSimulation() {
+            const transactionCount = parseInt(document.getElementById('burstTxCount').value, 10);
+            const amount = parseFloat(document.getElementById('burstAmount').value);
+
+            if (!transactionCount || !amount) {
+                showOutput('workflowOutput', 'Please set burst count and amount', true);
+                return;
+            }
+
+            showLoading('workflowOutput');
+            try {
+                const result = await apiCall('/blockchain/simulate-burst', 'POST', {
+                    transactionCount,
+                    amount,
+                    autoMine: true
+                });
+
+                const winner = result.competition.winner;
+                const pending = result.afterEconomics.pendingRevenue;
+
+                showOutput(
+                    'workflowOutput',
+                    `Burst Simulation Complete\n\n` +
+                    `Requested Tx: ${result.requestedTransactions}\n` +
+                    `Accepted Tx: ${result.acceptedTransactions}\n` +
+                    `Rejected Tx: ${result.rejectedTransactions.length}\n` +
+                    `Deferred Tx: ${result.afterEconomics.deferredTransactionCount}\n` +
+                    `Included This Block: ${pending.includedTransactions}\n` +
+                    `Projected Fee Revenue: ${pending.fees.toFixed(4)}\n` +
+                    `Winner (Expected Net): ${winner ? winner.address : 'n/a'}\n` +
+                    `Winner Net Profit: ${winner ? winner.expectedNetProfit.toFixed(4) : 'n/a'}\n\n` +
+                    `Balances:\n` +
+                    `Sender: ${result.balances.sender.toFixed(4)}\n` +
+                    `Recipient: ${result.balances.recipient.toFixed(4)}\n` +
+                    `Miner: ${result.balances.miner.toFixed(4)}`
+                );
+
+                loadStats();
+            } catch (error) {
+                showOutput('workflowOutput', `Error: ${error.message}`, true);
             }
         }
 
@@ -879,10 +1118,19 @@
                     apiCall('/bridge/stats')
                 ]);
 
+                const economics = blockchainInfo.miningEconomics;
+                const pendingRevenue = economics.pendingRevenue;
+
                 document.getElementById('blockCount').textContent = blockchainInfo.chainLength;
                 document.getElementById('validatorCount').textContent = consensusStats.activeValidators;
                 document.getElementById('bridgeLocked').textContent = bridgeStats.totalLocked.toFixed(3);
                 document.getElementById('currentEpoch').textContent = consensusStats.currentEpoch;
+                document.getElementById('requiredFeeRate').textContent = economics.requiredFeeRate.toFixed(4);
+                document.getElementById('congestionMultiplier').textContent = economics.congestionMultiplier.toFixed(2) + 'x';
+                document.getElementById('selectedTx').textContent = economics.selectedTransactionCount;
+                document.getElementById('deferredTx').textContent = economics.deferredTransactionCount;
+                document.getElementById('projectedFees').textContent = pendingRevenue.fees.toFixed(4);
+                document.getElementById('projectedTotal').textContent = pendingRevenue.total.toFixed(4);
             } catch (error) {
                 console.error('Failed to load stats:', error);
             }
