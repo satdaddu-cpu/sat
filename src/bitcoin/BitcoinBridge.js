@@ -128,6 +128,17 @@ class BitcoinQuantumBridge {
     // Lock Bitcoin and mint quantum tokens (Bitcoin -> Quantum)
     async lockBitcoinAndMint(bitcoinTxHash, amount, quantumRecipient) {
         try {
+            // Validate inputs
+            if (!bitcoinTxHash || typeof bitcoinTxHash !== 'string') {
+                throw new Error('bitcoinTxHash must be a non-empty string');
+            }
+            if (!amount || typeof amount !== 'number' || amount <= 0) {
+                throw new Error('amount must be a positive number');
+            }
+            if (!quantumRecipient || typeof quantumRecipient !== 'string') {
+                throw new Error('quantumRecipient must be a non-empty string');
+            }
+            
             console.log(`Processing Bitcoin lock transaction: ${bitcoinTxHash} - BitcoinBridge.js:69`);
             
             const verification = await this.verifyBitcoinDeposit(bitcoinTxHash, amount);
@@ -290,6 +301,17 @@ class BitcoinQuantumBridge {
     // Burn quantum tokens and unlock Bitcoin (Quantum -> Bitcoin)
     async burnQuantumAndUnlock(quantumSender, amount, bitcoinRecipient) {
         try {
+            // Validate inputs
+            if (!quantumSender || typeof quantumSender !== 'string') {
+                throw new Error('quantumSender must be a non-empty string');
+            }
+            if (!amount || typeof amount !== 'number' || amount <= 0) {
+                throw new Error('amount must be a positive number');
+            }
+            if (!bitcoinRecipient || typeof bitcoinRecipient !== 'string') {
+                throw new Error('bitcoinRecipient must be a non-empty string');
+            }
+            
             console.log(`Processing quantum burn for ${amount} tokens - BitcoinBridge.js:130`);
 
             // Verify quantum wallet has sufficient balance
@@ -364,6 +386,14 @@ class BitcoinQuantumBridge {
     }
 
     async verifyBitcoinDeposit(txHash, expectedAmount) {
+        // Validate inputs
+        if (!txHash || typeof txHash !== 'string' || txHash.length === 0) {
+            throw new Error('Transaction hash must be a non-empty string');
+        }
+        if (!expectedAmount || typeof expectedAmount !== 'number' || expectedAmount <= 0) {
+            throw new Error('Expected amount must be a positive number');
+        }
+        
         if (this.disableSimulation && !this.useRealBitcoinNode) {
             throw new Error('Simulation mode is disabled. Cannot verify Bitcoin deposits without a real node.');
         }

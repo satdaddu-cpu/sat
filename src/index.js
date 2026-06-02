@@ -493,6 +493,17 @@ class QuantumGenesisApp {
             try {
                 const { bitcoinTxHash, amount, quantumRecipient } = req.body;
                 
+                // Validate required parameters
+                if (!bitcoinTxHash || typeof bitcoinTxHash !== 'string') {
+                    return res.status(400).json({ error: 'bitcoinTxHash is required and must be a string' });
+                }
+                if (!amount || typeof amount !== 'number') {
+                    return res.status(400).json({ error: 'amount is required and must be a number' });
+                }
+                if (!quantumRecipient || typeof quantumRecipient !== 'string') {
+                    return res.status(400).json({ error: 'quantumRecipient is required and must be a string' });
+                }
+                
                 this.bitcoinBridge.lockBitcoinAndMint(bitcoinTxHash, amount, quantumRecipient)
                     .then(result => res.json({ success: true, ...result }))
                     .catch(error => res.status(500).json({ error: error.message }));
@@ -504,6 +515,17 @@ class QuantumGenesisApp {
         this.app.post('/api/bridge/burn-quantum', (req, res) => {
             try {
                 const { quantumSender, amount, bitcoinRecipient } = req.body;
+                
+                // Validate required parameters
+                if (!quantumSender || typeof quantumSender !== 'string') {
+                    return res.status(400).json({ error: 'quantumSender is required and must be a string' });
+                }
+                if (!amount || typeof amount !== 'number') {
+                    return res.status(400).json({ error: 'amount is required and must be a number' });
+                }
+                if (!bitcoinRecipient || typeof bitcoinRecipient !== 'string') {
+                    return res.status(400).json({ error: 'bitcoinRecipient is required and must be a string' });
+                }
                 
                 this.bitcoinBridge.burnQuantumAndUnlock(quantumSender, amount, bitcoinRecipient)
                     .then(result => res.json({ success: true, ...result }))
