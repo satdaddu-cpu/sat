@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const { QuantumBlockchain } = require('./blockchain/QuantumBlockchain');
 const { QuantumTransaction, QuantumWallet } = require('./wallet/QuantumWallet');
+const { MultiCoinWalletService } = require('./wallet/MultiCoinWalletService');
 const { QuantumDeFiProtocol } = require('./defi/QuantumDeFi');
 const { BitcoinQuantumBridge } = require('./bitcoin/BitcoinBridge');
 const { QuantumConsensus } = require('./consensus/QuantumConsensus');
@@ -14,6 +15,7 @@ const { registerBTCRoutes } = require('./bitcoin/bitcoin-routes');
 const { registerXRPRoutes } = require('./xrp/xrp-routes');
 const { registerETHRoutes } = require('./eth/eth-routes');
 const { StablecoinBridge } = require('./defi/StablecoinBridge');
+const { EmailOrderService } = require('./integrations/EmailOrderService');
 
 /**
  * Quantum Blockchain Genesis - Main Application
@@ -36,7 +38,45 @@ class QuantumGenesisApp {
         
         // Initialize wallets storage
         this.wallets = new Map();
+        this.multiCoinWalletService = new MultiCoinWalletService();
         this.workflowWallets = null;
+        this.emailOrderService = new EmailOrderService({
+            executor: async (command) => {
+                if (!command || command.type !== 'send_qtc') {
+                    throw new Error('Unsupported email order command');
+                }
+
+                if (!command.toAddress || !command.amount || command.amount <= 0) {
+                    throw new Error('Invalid send command. Expected positive amount and destination address.');
+                }
+
+                let fromAddress = command.fromAddress;
+                if (!fromAddress) {
+                    const firstWalletAddress = this.wallets.keys().next().value;
+                    if (!firstWalletAddress) {
+                        throw new Error('No source wallet available. Create a wallet or include FROM <address> in email command.');
+                    }
+                    fromAddress = firstWalletAddress;
+                }
+
+                const wallet = this.wallets.get(fromAddress);
+                if (!wallet) {
+                    throw new Error('Source wallet not found for email order command.');
+                }
+
+                const transaction = wallet.createTransaction(command.toAddress, command.amount);
+                this.blockchain.addTransaction(transaction);
+
+                return {
+                    success: true,
+                    fromAddress,
+                    toAddress: command.toAddress,
+                    amount: command.amount,
+                    transactionHash: transaction.txHash,
+                    message: 'Email order accepted and transaction added to pending pool.'
+                };
+            }
+        });
         
         this.setupMiddleware();
         this.setupRoutes();
@@ -48,6 +88,11 @@ class QuantumGenesisApp {
         this.app.use(express.json());
         this.app.use(express.static(path.join(__dirname, '../standalone')));
         this.app.use(express.static(path.join(__dirname, '../public')));
+    }
+
+    validateRequestBody(body, requiredFields = []) {
+        const missing = requiredFields.filter(field => body[field] === undefined || body[field] === null || body[field] === '');
+        return missing;
     }
 
     setupRoutes() {
@@ -96,6 +141,83 @@ class QuantumGenesisApp {
             }
         });
 
+        this.app.post('/api/wallet/import', (req, res) => {
+            try {
+                const { seedPhrase, privateKey, exposeSensitive = false } = req.body || {};
+
+                if (!seedPhrase && !privateKey) {
+                    return res.status(400).json({
+                        error: 'Missing credentials',
+                        help: 'Provide either seedPhrase or privateKey.'
+                    });
+                }
+
+                if (seedPhrase && privateKey) {
+                    return res.status(400).json({
+                        error: 'Ambiguous credentials',
+                        help: 'Provide only one of seedPhrase or privateKey.'
+                    });
+                }
+
+                const wallet = seedPhrase
+                    ? QuantumWallet.fromSeedPhrase(seedPhrase.trim())
+                    : new QuantumWallet(privateKey.trim(), null);
+
+                const alreadyExists = this.wallets.has(wallet.address);
+                this.wallets.set(wallet.address, wallet);
+
+                const response = {
+                    success: true,
+                    imported: true,
+                    alreadyExists,
+                    wallet: {
+                        address: wallet.address,
+                        publicKey: wallet.publicKey,
+                        balance: wallet.getBalance(this.blockchain)
+                    }
+                };
+
+                if (exposeSensitive === true) {
+                    response.wallet.seedPhrase = wallet.getSeedPhrase();
+                    response.wallet.privateKey = wallet.privateKey;
+                }
+
+                res.json(response);
+            } catch (error) {
+                res.status(400).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/wallets/multicoin/create', (req, res) => {
+            try {
+                const { label = null } = req.body || {};
+                const { profile, quantumWallet } = this.multiCoinWalletService.createWalletProfile({ label });
+
+                // Register QTC wallet in the existing wallet map for normal transaction flow.
+                this.wallets.set(quantumWallet.address, quantumWallet);
+
+                res.json({
+                    success: true,
+                    wallet: this.multiCoinWalletService.getPublicProfile(profile.id)
+                });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
+        this.app.get('/api/wallets/multicoin/:id', (req, res) => {
+            try {
+                const wallet = this.multiCoinWalletService.getPublicProfile(req.params.id);
+                if (!wallet) {
+                    return res.status(404).json({ error: 'Multi-coin wallet not found' });
+                }
+
+                res.json({ success: true, wallet });
+            } catch (error) {
+                res.status(500).json({ error: error.message });
+            }
+        });
+
         this.app.get('/api/wallet/:address/balance', (req, res) => {
             try {
                 const balance = this.blockchain.getBalance(req.params.address);
@@ -118,10 +240,22 @@ class QuantumGenesisApp {
         this.app.post('/api/transaction/create', (req, res) => {
             try {
                 const { fromAddress, toAddress, amount, feeMarket } = req.body;
-                
+                const missingFields = this.validateRequestBody(req.body, ['fromAddress', 'toAddress', 'amount']);
+
+                if (missingFields.length) {
+                    return res.status(400).json({
+                        error: 'Missing required fields',
+                        missingFields,
+                        help: 'Include fromAddress, toAddress, and amount in the request body.'
+                    });
+                }
+
                 const wallet = this.wallets.get(fromAddress);
                 if (!wallet) {
-                    return res.status(400).json({ error: 'Wallet not found' });
+                    return res.status(400).json({
+                        error: 'Wallet not found',
+                        help: 'Create a wallet first with POST /api/wallet/create and use the returned address as fromAddress.'
+                    });
                 }
 
                 const transaction = wallet.createTransaction(
@@ -488,9 +622,14 @@ class QuantumGenesisApp {
 
         // Health check
         this.app.get('/api/health', (req, res) => {
+            const bridgeStats = this.bitcoinBridge.getBridgeStats();
+            const chainValid = this.blockchain.isChainValid();
+
             res.json({
-                status: 'healthy',
+                status: chainValid ? 'healthy' : 'degraded',
                 timestamp: new Date().toISOString(),
+                chainValid,
+                latestBlock: this.blockchain.chain[this.blockchain.chain.length - 1]?.hash,
                 blockchain: {
                     blocks: this.blockchain.chain.length,
                     pending: this.blockchain.pendingTransactions.length
@@ -501,14 +640,87 @@ class QuantumGenesisApp {
                 },
                 bridge: {
                     bitcoin: {
-                        totalLocked: this.bitcoinBridge.getBridgeStats().totalLocked,
-                        totalMinted: this.bitcoinBridge.getBridgeStats().totalMinted
+                        totalLocked: bridgeStats.totalLocked,
+                        totalMinted: bridgeStats.totalMinted
                     },
                     stablecoin: {
                         totalStablecoinMinted: this.stablecoinBridge.totalStablecoinMinted
                     }
                 }
             });
+        });
+
+        this.app.get('/api/diagnostics', (req, res) => {
+            const bridgeStats = this.bitcoinBridge.getBridgeStats();
+            const chainValid = this.blockchain.isChainValid();
+
+            res.json({
+                status: chainValid ? 'ok' : 'warning',
+                timestamp: new Date().toISOString(),
+                network: {
+                    rpcUrl: process.env.RPC_URL || `http://localhost:${this.port}`,
+                    chainId: 1337,
+                    symbol: 'QTC',
+                    suggestedAction: 'Verify network settings if the status is warning.'
+                },
+                summary: {
+                    blockCount: this.blockchain.chain.length,
+                    pendingTransactions: this.blockchain.pendingTransactions.length,
+                    walletCount: this.wallets.size,
+                    validatorCount: this.consensus.validators.size
+                },
+                validation: {
+                    chainValid,
+                    latestBlockHash: this.blockchain.chain[this.blockchain.chain.length - 1]?.hash,
+                    latestBlockTimestamp: this.blockchain.chain[this.blockchain.chain.length - 1]?.timestamp
+                },
+                bridge: {
+                    bitcoin: bridgeStats,
+                    stablecoin: {
+                        totalStablecoinMinted: this.stablecoinBridge.totalStablecoinMinted
+                    }
+                },
+                suggestions: [
+                    {
+                        id: 'wallet-create',
+                        message: 'If transactions fail with Wallet not found, create a wallet first at POST /api/wallet/create.'
+                    },
+                    {
+                        id: 'network-settings',
+                        message: 'Confirm RPC URL and chain ID match the Quantum Genesis settings.'
+                    }
+                ]
+            });
+        });
+
+        this.app.get('/api/orders/email/status', (req, res) => {
+            res.json(this.emailOrderService.getStatus());
+        });
+
+        this.app.get('/api/orders/email', (req, res) => {
+            const limit = Number(req.query.limit || 50);
+            res.json({
+                success: true,
+                orders: this.emailOrderService.getOrders(limit)
+            });
+        });
+
+        this.app.post('/api/orders/email/poll', async (req, res) => {
+            try {
+                const result = await this.emailOrderService.pollOnce();
+                res.json({ success: true, ...result });
+            } catch (error) {
+                res.status(400).json({ error: error.message });
+            }
+        });
+
+        this.app.post('/api/orders/email/process/:id', async (req, res) => {
+            try {
+                const result = await this.emailOrderService.processOrder(req.params.id);
+                res.json({ success: true, ...result });
+            } catch (error) {
+                res.status(400).json({ error: error.message });
+            }
         });
 
         // Serve frontend
@@ -535,10 +747,17 @@ class QuantumGenesisApp {
             
             // Set up event listeners
             this.setupEventListeners();
+
+            const startedEmailPolling = this.emailOrderService.startAutoPolling();
             
             console.log('✅ System initialized successfully');
             console.log(`📍 Genesis Bitcoin Address: ${this.blockchain.genesisAddress}`);
             console.log(`🔗 Bridge Contract: ${this.bitcoinBridge.bridgeContract?.address}`);
+            if (startedEmailPolling) {
+                console.log('📧 Email order auto-polling enabled');
+            } else {
+                console.log('📧 Email order auto-polling disabled or not configured');
+            }
             
         } catch (error) {
             console.error('❌ System initialization failed:', error);

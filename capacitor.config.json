@@ -1,0 +1,14 @@
+{
+  "appId": "com.quantumgenesis.wallet",
+  "appName": "Quantum Genesis Wallet",
+  "webDir": "standalone",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://quantum-blockchain-genesis-production.up.railway.app",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile"
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "status": "locked",
+    "frozen": true,
+    "generatedAt": "2026-06-02T00:00:00Z",
+    "lockedAt": "2026-06-02T13:00:00Z",
+    "lockId": "qtc-mainnet-lock-v1",
+    "notes": "Mainnet lock candidate with finalized issuance and deterministic block production rules. Any change requires governance-approved lockId bump."
+  },
+  "network": {
+    "chainName": "Quantum Blockchain Genesis",
+    "symbol": "QTC",
+    "networkId": "quantum-genesis-mainnet",
+    "chainId": 1,
+    "genesisTimestamp": "2026-10-01T00:00:00Z",
+    "genesisMessage": "behold light and it is good"
+  },
+  "genesis": {
+    "genesisBitcoinAddress": "3NyfQ5uvKP7Nn4aQhh2zwuxLKmgCf1dMao",
+    "quantumProofAlgorithm": "CRYSTALS-Dilithium",
+    "hashing": ["sha256", "sha3-256"],
+    "initialValidators": [
+      {
+        "address": "qb1b601382603ba6584307857f75d39e54b53ad267",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb133b437b814c2f311d0394c55755e66dc312efd3",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1be1254413cc47c39d1baa5f1875616d1c2edf35",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1b80527c2e1c3c7078641d4c64ec1101e3b8ed47",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1c0b262cf63d71e7fa10d6429df1af92281a15b5",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb13e3843bbe000581ee22ec1e1da633c2600121f9",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb17832084a1fcc24bc3d743e09ffeeb500f6aaf14",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1c022fdbbc5f9011d22907fc280f99c5fab1bb5c",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb15fe6e6282f696a6cde38805ac1be970ca8ac7d6",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1728b694151317f9cc980c4e6ebe9d3fb46fa28a",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      },
+      {
+        "address": "qb1ecac7109716d9536297ce2bf56b6e182795baf5",
+        "stake": 100000,
+        "reputation": 100,
+        "isActive": true
+      }
+    ],
+    "initialBalances": {
+      "qb1treasury0000000000000000000000000000000": 10500000,
+      "qb1validatorbootstrap0000000000000000000000": 8400000,
+      "qb1ecosystem000000000000000000000000000000": 8400000,
+      "qb1bridgereserve000000000000000000000000000": 6300000,
+      "qb1community0000000000000000000000000000000": 6300000,
+      "qb1emergency0000000000000000000000000000000": 2100000
+    }
+  },
+  "consensus": {
+    "type": "HybridPoS",
+    "maxValidators": 21,
+    "minimumStake": 100000,
+    "epochDurationMs": 600000,
+    "delegatedStaking": true,
+    "slashing": {
+      "globalRate": 0.1,
+      "doubleSigningRate": 0.1,
+      "downtimeRateMin": 0.01,
+      "downtimeRateMax": 0.05,
+      "maliciousBridgeBehavior": "validator_removal"
+    },
+    "votingPower": {
+      "formula": "stake * (0.5 + reputation/100)",
+      "reputationRange": [0, 100]
+    }
+  },
+  "blockProduction": {
+    "mode": "deterministic_slot_based",
+    "slotTimeSeconds": 6,
+    "epochSlots": 100,
+    "proposerSelection": "round_robin_over_active_validators_sorted_by_voting_power",
+    "missedSlotPolicy": "slot_skipped_and_counted_as_downtime",
+    "finalityRule": "2_3_weighted_commit_signatures"
+  },
+  "economics": {
+    "blockReward": 100,
+    "baseFeeRate": 0.01,
+    "priorityFeeRate": 0.002,
+    "minimumTransactionFee": 0.1,
+    "congestion": {
+      "targetPendingTransactions": 10,
+      "maxSurchargeRate": 0.04
+    },
+    "issuance": {
+      "policy": "hard_cap_with_declining_emissions",
+      "initialAnnualRate": 0.05,
+      "year5To10AnnualRate": 0.025,
+      "year10PlusAnnualRate": 0.01,
+      "hardCap": 210000000,
+      "maxSupply": 210000000,
+      "genesisMint": 42000000,
+      "emissionHorizonYears": 75,
+      "decisionStatus": "locked"
+    }
+  },
+  "bridging": {
+    "supportedNetworks": ["bitcoin", "ethereum", "xrp"],
+    "mintBurnAccounting": "1_to_1_backing_required",
+    "withdrawDelaySeconds": 86400,
+    "circuitBreaker": {
+      "enabled": true,
+      "trigger": "bridge_anomaly_or_consensus_vote"
+    }
+  }
+}

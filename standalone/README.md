@@ -24,6 +24,7 @@ Simply open `standalone/index.html` in your web browser.
 ## 🔮 Features Included
 
 ### ⛓️ **Quantum Blockchain Core**
+
 - Genesis block with your Bitcoin address: `bc1qkm8plv5449r3t53dge6x6rmutk3wtkjlwczx8h`
 - Quantum-resistant cryptography simulation
 - Block mining with proof-of-work

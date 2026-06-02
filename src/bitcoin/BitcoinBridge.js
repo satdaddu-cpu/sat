@@ -26,6 +26,7 @@ class BitcoinQuantumBridge {
         this.bitcoinRpcPassword = process.env.BITCOIN_RPC_PASSWORD || '';
         this.minimumConfirmations = parseInt(process.env.BITCOIN_MIN_CONFIRMATIONS || '3', 10);
         this.allowSimulationFallback = process.env.BITCOIN_ALLOW_SIMULATION_FALLBACK === 'true';
+        this.disableSimulation = process.env.BITCOIN_DISABLE_SIMULATION === 'true';
         this.useRealBitcoinNode =
             process.env.BITCOIN_USE_REAL_NODE === 'true' &&
             this.bitcoinRpcUser.length > 0 &&
@@ -43,14 +44,19 @@ class BitcoinQuantumBridge {
     // Initialize the bridge with the genesis Bitcoin address
     async initializeBridge() {
         console.log(`Initializing BitcoinQuantum bridge with Genesis address: ${this.genesisAddress} - BitcoinBridge.js:23`);
-        console.log(`Bitcoin mode: ${this.useRealBitcoinNode ? 'real-node-rpc' : 'simulation'} (${this.bitcoinNetwork}) - BitcoinBridge.js:24`);
+        const mode = this.useRealBitcoinNode ? 'real-node-rpc' : this.disableSimulation ? 'disabled' : 'simulation';
+        console.log(`Bitcoin mode: ${mode} (${this.bitcoinNetwork}) - BitcoinBridge.js:24`);
         
         // Verify the Bitcoin address format only in real node mode
         if (this.useRealBitcoinNode) {
             if (!this.isValidBech32Address(this.genesisAddress)) {
-                throw new Error('Invalid Bitcoin address format');
+                console.warn(`Bridge Bitcoin address failed strict bech32 validation: ${this.genesisAddress}`);
+                console.warn('Continuing startup. Set BRIDGE_BITCOIN_ADDRESS to a valid node-compatible address.');
             }
         } else {
+            if (this.disableSimulation) {
+                throw new Error('Simulation mode is disabled. Configure real Bitcoin RPC credentials to initialize bridge.');
+            }
             console.log('Skipping Bitcoin address format validation in simulation mode');
         }
 
@@ -358,6 +364,10 @@ class BitcoinQuantumBridge {
     }
 
     async verifyBitcoinDeposit(txHash, expectedAmount) {
+        if (this.disableSimulation && !this.useRealBitcoinNode) {
+            throw new Error('Simulation mode is disabled. Cannot verify Bitcoin deposits without a real node.');
+        }
+
         if (this.useRealBitcoinNode) {
             try {
                 const tx = await this.callBitcoinRpc('getrawtransaction', [txHash, true]);
@@ -418,6 +428,10 @@ class BitcoinQuantumBridge {
 
     async createBitcoinTransaction(recipient, amount) {
         console.log(`Creating Bitcoin transaction to ${recipient} for ${amount} BTC - BitcoinBridge.js:215`);
+
+        if (this.disableSimulation && !this.useRealBitcoinNode) {
+            throw new Error('Simulation mode is disabled. Configure real Bitcoin RPC credentials for transaction creation.');
+        }
 
         if (this.useRealBitcoinNode) {
             const txId = await this.callBitcoinRpc('sendtoaddress', [recipient, amount]);

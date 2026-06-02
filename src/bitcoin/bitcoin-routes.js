@@ -28,10 +28,13 @@ function registerBTCRoutes(app, bridge) {
             if (!address || !amount) {
                 throw new Error('Missing Bitcoin send address or amount');
             }
-            const txId = await bitcoinNetworkBridge.sendBTC(address, amount);
-            res.json({ success: true, address, amount, txId });
+            const txId = await bitcoinNetworkBridge.sendBTC(address, amount, { requireReal: true });
+            res.json({ success: true, mode: 'real-node-rpc', address, amount, txId });
         } catch (error) {
-            res.status(400).json({ error: error.message });
+            res.status(400).json({
+                error: error.message,
+                help: 'Enable BITCOIN_USE_REAL_NODE=true and configure BITCOIN_RPC_URL, BITCOIN_RPC_USER, BITCOIN_RPC_PASSWORD.'
+            });
         }
     });
 
@@ -61,6 +64,25 @@ function registerBTCRoutes(app, bridge) {
 
     app.get('/api/btc/stats', (req, res) => {
         res.json(bridge.getBridgeStats());
+    });
+
+    app.get('/api/btc/diagnostics', async (req, res) => {
+        try {
+            const diagnostics = await bitcoinNetworkBridge.getDiagnostics();
+            res.json({
+                success: true,
+                diagnostics,
+                suggestions: diagnostics.rpcConnected
+                    ? []
+                    : [
+                        'Set BITCOIN_USE_REAL_NODE=true to enable real sends.',
+                        'Set BITCOIN_RPC_URL, BITCOIN_RPC_USER, and BITCOIN_RPC_PASSWORD.',
+                        'Verify your Bitcoin node allows RPC connections from this app.'
+                    ]
+            });
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
     });
 }
 

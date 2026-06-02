@@ -53,6 +53,11 @@ class QuantumDeFiProtocol {
         this.yieldFarms = new Map();
         this.protocolFee = 0.003; // 0.3%
         this.genesisAddress = blockchain?.genesisAddress || getGenesisBitcoinAddress();
+        this.stabilityController = null;
+    }
+
+    setStabilityController(controller) {
+        this.stabilityController = controller;
     }
 
     // Automated Market Maker (AMM) Functions
@@ -160,11 +165,19 @@ class QuantumDeFiProtocol {
             throw new Error('Invalid token');
         }
 
+        if (this.stabilityController) {
+            this.stabilityController.validateSwap(pool, tokenIn, amountIn);
+        }
+
         // Validate sufficient liquidity before computation
         if (reserveOut <= 0) throw new Error('Insufficient liquidity');
 
+        const activeFee = this.stabilityController
+            ? this.stabilityController.getRecommendedFee(this.protocolFee)
+            : this.protocolFee;
+
         // Apply protocol fee
-        const amountInWithFee = amountIn * (1 - this.protocolFee);
+        const amountInWithFee = amountIn * (1 - activeFee);
         
         // Constant product formula: x * y = k
         amountOut = (amountInWithFee * reserveOut) / (reserveIn + amountInWithFee);
@@ -187,7 +200,7 @@ class QuantumDeFiProtocol {
             pool.reserveA -= amountOut;
         }
 
-        return { amountOut, fee: amountIn * this.protocolFee };
+        return { amountOut, fee: amountIn * activeFee, appliedFeeRate: activeFee };
     }
 
     // Staking Functions

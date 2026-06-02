@@ -31,6 +31,8 @@ You should see:
    - **Currency Symbol:** QTC
 5. Click "Save"
 
+**Suggestion:** if the network does not connect, restart MetaMask and re-enter the network settings exactly as shown. Confirm the Chain ID is `1337` before saving.
+
 #### On Mobile:
 1. Open MetaMask
 2. Tap the hamburger menu (☰)
@@ -47,6 +49,8 @@ The RPC server creates 3 test accounts automatically. To import them:
 2. In MetaMask, click your profile icon → "Import Account"
 3. Paste the **private key** from any wallet
 4. MetaMask will automatically convert the Ethereum address
+
+**Suggestion:** import one wallet first, then send a small test transaction to verify the connection and balance before using other accounts.
 
 **Example Test Wallet:**
 ```

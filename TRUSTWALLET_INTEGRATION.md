@@ -25,6 +25,8 @@ Trust Wallet is a secure, non-custodial mobile wallet. Here's how to add Quantum
    ```
 6. Tap **Save** ✅
 
+**Suggestion:** verify the RPC URL and chain ID immediately after save. If the network fails to connect, re-open the network settings and confirm `RPC URL` is correct.
+
 ### Step 2: Import Quantum Account to Trust Wallet
 
 **Option A: Using Seed Phrase** (Recommended)
@@ -78,6 +80,8 @@ Replace `http://localhost:3000` with:
 ```
 https://quantum-blockchain-genesis.railway.app
 ```
+
+**Suggestion:** after switching to the deployed RPC URL, re-check the network entry and test a small balance query before importing tokens.
 
 Then follow the same setup steps above.
 

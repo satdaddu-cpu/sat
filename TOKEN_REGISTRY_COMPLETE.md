@@ -304,10 +304,10 @@ Ready for swap
 
 Possible additions:
 
-- [ ] Add more tokens from other blockchains
-- [ ] Integrate CoinGecko for real-time prices (optional)
-- [ ] Web UI for token management
-- [ ] Custom token creation form
+- [] Add more tokens from other blockchains
+- [] Integrate CoinGecko for real-time prices (optional)
+- [] Web UI for token management
+- [Custom token creation form
 - [ ] Token search/filter in dashboard
 - [ ] Token whitelist/blacklist functionality
 - [ ] Multi-language token descriptions

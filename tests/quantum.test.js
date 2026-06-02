@@ -247,6 +247,42 @@ describe('Quantum Blockchain Genesis', () => {
       expect(payload.mainWallet.address).toBe(newWalletAddress);
       expect(payload.participants.sender.address).toBe(newWalletAddress);
     });
+
+    test('should create multi-coin wallet profile through API', () => {
+      const routeLayer = app.app._router.stack.find((layer) => layer.route?.path === '/api/wallets/multicoin/create');
+      const handler = routeLayer.route.stack[0].handle;
+      const json = jest.fn();
+
+      handler({ body: { label: 'primary' } }, { json, status: jest.fn() });
+
+      const payload = json.mock.calls[0][0];
+      expect(payload.success).toBe(true);
+      expect(payload.wallet.id).toContain('mcw_');
+      expect(payload.wallet.wallets.qtc.address).toContain('qb1');
+      expect(payload.wallet.wallets.eth.address).toContain('0x');
+      expect(payload.wallet.wallets.btc.address).toContain('bc1q');
+      expect(payload.wallet.wallets.xrp.address).toContain('r');
+    });
+
+    test('should fetch existing multi-coin wallet profile through API', () => {
+      const createRoute = app.app._router.stack.find((layer) => layer.route?.path === '/api/wallets/multicoin/create');
+      const createHandler = createRoute.route.stack[0].handle;
+      const createJson = jest.fn();
+      createHandler({ body: { label: 'lookup-target' } }, { json: createJson, status: jest.fn() });
+      const walletId = createJson.mock.calls[0][0].wallet.id;
+
+      const getRoute = app.app._router.stack.find((layer) => layer.route?.path === '/api/wallets/multicoin/:id');
+      const getHandler = getRoute.route.stack[0].handle;
+      const getJson = jest.fn();
+      const getStatus = jest.fn(() => ({ json: jest.fn() }));
+
+      getHandler({ params: { id: walletId } }, { json: getJson, status: getStatus });
+
+      const payload = getJson.mock.calls[0][0];
+      expect(payload.success).toBe(true);
+      expect(payload.wallet.id).toBe(walletId);
+      expect(payload.wallet.label).toBe('lookup-target');
+    });
   });
 
   describe('Bitcoin Bridge', () => {

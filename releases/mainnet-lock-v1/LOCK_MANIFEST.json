@@ -1,0 +1,44 @@
+{
+  "lockId": "qtc-mainnet-lock-v1",
+  "version": "1.0.0",
+  "status": "locked",
+  "generatedAt": "2026-06-02T13:00:00Z",
+  "integrity": {
+    "algorithm": "sha256",
+    "checksumFile": "releases/mainnet-lock-v1/SHA256SUMS.txt"
+  },
+  "artifacts": [
+    {
+      "path": "config/genesis.mainnet.json",
+      "sha256": "6f60a4eeaa82552de46b87d0ee35db36ffc7d7fc93cd8a7f4b6991aad37041b7"
+    },
+    {
+      "path": "docs/mainnet-launch-spec-v1.md",
+      "sha256": "dc4c0f9977e75d63c10ca6084cdb13fdfc82ec1c2b6299b6126eb885382c5c3f"
+    },
+    {
+      "path": "docs/tokenomics-and-emissions-v1.md",
+      "sha256": "6bd04a25df897d1050c82087eda7e79befe257591b8c2092df88a305b84fde4e"
+    },
+    {
+      "path": "SECURITY_MODEL.md",
+      "sha256": "dc869c65c5e42d0f98dd6c5b5d6291a7199cb3003cc74456eb1d7894d08cf8a8"
+    },
+    {
+      "path": "BRIDGE_SPECIFICATION.md",
+      "sha256": "2df0ba04913948e3e9a3d8fc8b8a830730ebda200940af15fdd1772f61dbdd18"
+    },
+    {
+      "path": "VALIDATOR_OPERATIONS.md",
+      "sha256": "daf9d032281f3c1cda5a8ddc0ac340c28ddd2db70bec4f51a13dc61fe0d279df"
+    },
+    {
+      "path": "GENESIS_CEREMONY.md",
+      "sha256": "a5f17b0f3064cd025c0eca0fccf44579f72e70a5212dad436d106f4e16d3b7e6"
+    },
+    {
+      "path": "AUDIT_SCOPE.md",
+      "sha256": "b4f3baa1683ae1654689fd16dc06a47ae4c9d8cb8159c10c5ef8cba727628825"
+    }
+  ]
+}

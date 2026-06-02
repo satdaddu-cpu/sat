@@ -236,6 +236,13 @@ Symbol:           QTC
 Decimals:         18
 ```
 
+**Suggestions for each network flow point:**
+- **RPC URL:** Use `http://localhost:3000` for local development and your deployed Railway URL for live access.
+- **Chain ID:** Make sure it is set to `1337` in both wallet and server settings.
+- **Symbol:** Use `QTC` so the wallet labels token balances correctly.
+- **Decimals:** Keep `18` so amounts display as expected.
+- If the network does not connect, refresh your wallet app and re-open the network settings before retrying.
+
 ---
 
 ## 📊 RPC Endpoints

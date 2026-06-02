@@ -25,6 +25,8 @@ ZenGo is a non-custodial crypto wallet. Here's how to add Quantum tokens to it.
    ```
 6. Tap **Save** ✅
 
+**Suggestion:** verify the network entry in ZenGo immediately after saving. If it does not connect, reopen settings and confirm the RPC URL matches your server.
+
 ### Step 2: Import Quantum Account to ZenGo
 
 **Option A: Using Seed Phrase** (Recommended)
@@ -77,6 +79,8 @@ RPC URL: https://quantum-blockchain-genesis.railway.app
 Chain ID: 1337
 Symbol: QTC
 ```
+
+**Suggestion:** after updating to the deployed RPC URL, test the network by checking balance or token visibility before adding more assets.
 
 Then follow the same setup steps above.
 

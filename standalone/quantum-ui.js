@@ -217,6 +217,63 @@ async function createWallet() {
     }
 }
 
+async function importWalletFromCredentials() {
+    const seedPhraseInput = document.getElementById('restoreSeedPhrase');
+    const privateKeyInput = document.getElementById('restorePrivateKey');
+    const seedPhrase = seedPhraseInput ? seedPhraseInput.value.trim() : '';
+    const privateKey = privateKeyInput ? privateKeyInput.value.trim() : '';
+
+    if (!seedPhrase && !privateKey) {
+        showOutput('restoreWalletOutput', 'Provide a seed phrase or a private key.', true);
+        return;
+    }
+
+    if (seedPhrase && privateKey) {
+        showOutput('restoreWalletOutput', 'Use either seed phrase or private key, not both.', true);
+        return;
+    }
+
+    showLoading('restoreWalletOutput');
+
+    try {
+        const payload = seedPhrase ? { seedPhrase } : { privateKey };
+        const result = await api('/wallet/import', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        });
+
+        const wallet = result.wallet || {};
+        const address = wallet.address || '';
+
+        if (address) {
+            const fromAddressInput = document.getElementById('fromAddress');
+            const balanceAddressInput = document.getElementById('balanceAddress');
+            const aiSourceAddressInput = document.getElementById('aiSourceAddress');
+            const minerAddressInput = document.getElementById('minerAddress');
+
+            if (fromAddressInput) fromAddressInput.value = address;
+            if (balanceAddressInput) balanceAddressInput.value = address;
+            if (aiSourceAddressInput) aiSourceAddressInput.value = address;
+            if (minerAddressInput) minerAddressInput.value = address;
+            renderWalletQr(address);
+        }
+
+        if (seedPhraseInput) seedPhraseInput.value = '';
+        if (privateKeyInput) privateKeyInput.value = '';
+
+        showOutput(
+            'restoreWalletOutput',
+            `Wallet imported successfully!\n\n` +
+            `Address: ${wallet.address}\n` +
+            `Public Key: ${wallet.publicKey}\n` +
+            `Balance: ${formatAmount(wallet.balance || 0)} QTC\n` +
+            `Already Loaded: ${result.alreadyExists ? 'Yes' : 'No'}`
+        );
+    } catch (error) {
+        showOutput('restoreWalletOutput', `Import failed: ${error.message}`, true);
+    }
+}
+
 function checkBalance() {
     const address = document.getElementById('balanceAddress').value;
     if (!address) {
@@ -750,6 +807,35 @@ function refreshBridgeStats() {
     document.getElementById('totalMinted').textContent = formatAmount(stats.totalMinted);
     document.getElementById('bridgeFee').textContent = (stats.bridgeFee * 100).toFixed(1) + '%';
     document.getElementById('activeTransfers').textContent = stats.activeTransfers;
+    refreshBTCBridgeModeBadge();
+}
+
+async function refreshBTCBridgeModeBadge() {
+    const badge = document.getElementById('btcBridgeModeBadge');
+    if (!badge) return;
+
+    try {
+        const result = await api('/btc/diagnostics');
+        const diagnostics = result.diagnostics || {};
+
+        if (diagnostics.mode === 'real-node-rpc' && diagnostics.rpcConnected) {
+            badge.textContent = 'Mode: Real Node';
+            badge.className = 'bridge-mode-badge real';
+            return;
+        }
+
+        if (diagnostics.mode === 'simulation') {
+            badge.textContent = 'Mode: Simulation';
+            badge.className = 'bridge-mode-badge simulation';
+            return;
+        }
+
+        badge.textContent = 'Mode: Offline';
+        badge.className = 'bridge-mode-badge offline';
+    } catch (error) {
+        badge.textContent = 'Mode: Offline';
+        badge.className = 'bridge-mode-badge offline';
+    }
 }
 
 function getBridgeHistory() {
@@ -1115,6 +1201,7 @@ function startAutoRefresh() {
                     break;
                 case 'bridge':
                     refreshBridgeStats();
+                    refreshBTCBridgeModeBadge();
                     break;
                 case 'consensus':
                     refreshConsensusStats();
@@ -1131,6 +1218,7 @@ setTimeout(() => {
         updateBlockchainVisual();
         updateTransactionList();
         updatePoolSelect();
+        refreshBTCBridgeModeBadge();
         startAutoRefresh();
     }
 }, 2000);

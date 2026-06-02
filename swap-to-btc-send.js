@@ -9,11 +9,132 @@ const { QuantumBlockchain } = require('./src/blockchain/QuantumBlockchain');
 const { QuantumWallet } = require('./src/wallet/QuantumWallet');
 const { QuantumDeFiProtocol } = require('./src/defi/QuantumDeFi');
 const { BitcoinQuantumBridge } = require('./src/bitcoin/BitcoinBridge');
+const { address, networks } = require('bitcoinjs-lib');
+
+function parseArgs(argv = []) {
+    const args = {
+        to: '',
+        confirmAddress: '',
+        confirmPhrase: '',
+        network: process.env.BITCOIN_NETWORK || 'mainnet',
+        usdtAmount: Number(process.env.BTC_SWAP_USDT_AMOUNT || 0),
+        minBtcOutput: Number(process.env.BTC_MIN_OUTPUT || 0),
+        maxBtc: Number(process.env.BTC_MAX_SEND || 0),
+        execute: false
+    };
+
+    for (let i = 0; i < argv.length; i += 1) {
+        const token = argv[i];
+        const next = argv[i + 1];
+
+        if (token === '--to' && next) {
+            args.to = next.trim();
+            i += 1;
+        } else if (token === '--confirm-address' && next) {
+            args.confirmAddress = next.trim();
+            i += 1;
+        } else if (token === '--confirm-phrase' && next) {
+            args.confirmPhrase = next.trim();
+            i += 1;
+        } else if (token === '--network' && next) {
+            args.network = next.trim().toLowerCase();
+            i += 1;
+        } else if (token === '--usdt-amount' && next) {
+            args.usdtAmount = Number(next);
+            i += 1;
+        } else if (token === '--min-btc-output' && next) {
+            args.minBtcOutput = Number(next);
+            i += 1;
+        } else if (token === '--max-btc' && next) {
+            args.maxBtc = Number(next);
+            i += 1;
+        } else if (token === '--execute') {
+            args.execute = true;
+        }
+    }
+
+    return args;
+}
+
+function resolveBitcoinNetwork(name) {
+    if (name === 'testnet') {
+        return networks.testnet;
+    }
+
+    if (name === 'mainnet' || name === 'bitcoin') {
+        return networks.bitcoin;
+    }
+
+    // Regtest addresses share the same prefix rules as testnet.
+    if (name === 'regtest') {
+        return networks.testnet;
+    }
+
+    throw new Error(`Unsupported network '${name}'. Use mainnet, testnet, or regtest.`);
+}
+
+function validateDestinationAddress(destinationAddress, networkName) {
+    if (!destinationAddress) {
+        throw new Error('Destination address is required. Pass --to <bitcoin_address>.');
+    }
+
+    const network = resolveBitcoinNetwork(networkName);
+
+    try {
+        address.toOutputScript(destinationAddress, network);
+    } catch (error) {
+        throw new Error(`Invalid Bitcoin address for ${networkName}: ${destinationAddress}`);
+    }
+}
+
+function runSafetyChecks({ destinationAddress, netBtcAmount, args }) {
+    const allowlistedAddress = process.env.SAFE_RECIPIENT_ADDRESS || '';
+    const highValueThreshold = Number(process.env.BTC_HIGH_VALUE_THRESHOLD || 0.5);
+    const expectedPhrase = process.env.BTC_HIGH_VALUE_CONFIRM_PHRASE || 'I UNDERSTAND THIS IS A REAL BTC TRANSFER';
+
+    validateDestinationAddress(destinationAddress, args.network);
+
+    if (!args.confirmAddress) {
+        throw new Error('Safety check failed: pass --confirm-address with the exact destination address.');
+    }
+
+    if (args.confirmAddress !== destinationAddress) {
+        throw new Error('Safety check failed: --confirm-address does not match --to destination.');
+    }
+
+    if (allowlistedAddress && allowlistedAddress !== destinationAddress) {
+        throw new Error(`Safety check failed: destination must match SAFE_RECIPIENT_ADDRESS (${allowlistedAddress}).`);
+    }
+
+    if (!Number.isFinite(netBtcAmount) || netBtcAmount <= 0) {
+        throw new Error('Safety check failed: computed transfer amount is invalid.');
+    }
+
+    if (args.maxBtc > 0 && netBtcAmount > args.maxBtc) {
+        throw new Error(`Safety check failed: net amount ${netBtcAmount} BTC exceeds --max-btc ${args.maxBtc} BTC.`);
+    }
+
+    if (Number.isFinite(highValueThreshold) && highValueThreshold > 0 && netBtcAmount >= highValueThreshold) {
+        if (!args.confirmPhrase) {
+            throw new Error(`Safety check failed: amount is high-value (>= ${highValueThreshold} BTC). Pass --confirm-phrase exactly as configured.`);
+        }
+
+        if (args.confirmPhrase !== expectedPhrase) {
+            throw new Error('Safety check failed: --confirm-phrase does not match required high-value confirmation phrase.');
+        }
+    }
+
+    if (!args.execute) {
+        throw new Error('Safety stop: dry-run mode active. Re-run with --execute after verifying output.');
+    }
+}
 
 async function swapToBitcoin() {
     console.log('🔄 Starting Token to Bitcoin Swap & Send...\n');
     
     try {
+        const args = parseArgs(process.argv.slice(2));
+
         // Initialize blockchain and protocols
         const blockchain = new QuantumBlockchain();
         const defiProtocol = new QuantumDeFiProtocol(blockchain);
@@ -92,9 +213,21 @@ async function swapToBitcoin() {
         
         // Step 3: Swap USDT to BTC
         console.log(`💱 Swapping USDT to BTC...\n`);
-        
-        const swapUsdtAmount = qtcToUsdtSwap.amountOut * 0.9; // Use 90% of output from previous swap
-        const minBtcOutput = 0.03; // Expect at least 0.03 BTC (with slippage)
+
+        let swapUsdtAmount = qtcToUsdtSwap.amountOut * 0.9; // default: use 90% of prior output
+        if (Number.isFinite(args.usdtAmount) && args.usdtAmount > 0) {
+            swapUsdtAmount = args.usdtAmount;
+        }
+
+        if (!Number.isFinite(swapUsdtAmount) || swapUsdtAmount <= 0) {
+            throw new Error('Invalid USDT swap amount. Use --usdt-amount with a positive number.');
+        }
+
+        if (swapUsdtAmount > qtcToUsdtSwap.amountOut) {
+            throw new Error(`USDT swap amount ${swapUsdtAmount} exceeds available ${qtcToUsdtSwap.amountOut}.`);
+        }
+
+        const minBtcOutput = (Number.isFinite(args.minBtcOutput) && args.minBtcOutput > 0) ? args.minBtcOutput : 0.000001;
         
         const usdtToBtcSwap = defiProtocol.swap(
             usdtBtcPoolId,
@@ -110,7 +243,7 @@ async function swapToBitcoin() {
         console.log(`   Rate: ${(usdtToBtcSwap.amountOut / swapUsdtAmount * 1000).toFixed(2)} BTC per 1000 USDT\n`);
         
         // Step 4: Prepare Bitcoin address
-        const bitcoinAddress = process.argv[2] || '3NyfQ5uvKP7Nn4aQhh2zwuxLKmgCf1dMao';
+        const bitcoinAddress = args.to || process.env.BTC_DESTINATION_ADDRESS || '1NYZerjSEVYQQC6r9sC7wCKq5rpa2htDNA';
         
         console.log(`🔗 Bitcoin Bridge Transfer\n`);
         console.log(`   From: ${userWallet.address}`);
@@ -120,6 +253,12 @@ async function swapToBitcoin() {
         // Step 5: Lock tokens on quantum blockchain and mint on Bitcoin
         const bridgeFee = usdtToBtcSwap.amountOut * 0.001; // 0.1% bridge fee
         const netBtcAmount = usdtToBtcSwap.amountOut - bridgeFee;
+
+        runSafetyChecks({
+            destinationAddress: bitcoinAddress,
+            netBtcAmount,
+            args
+        });
         
         console.log(`💸 Bridge Fee Calculation`);
         console.log(`   Gross Amount: ${usdtToBtcSwap.amountOut} BTC`);
